@@ -6,63 +6,55 @@
   <title>Security &amp; Data Safety — GoLedgerly</title>
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <style>
-    body { font-family: 'Inter', system-ui, sans-serif; background: #FFFDF7; color: #0F172A; margin: 0; line-height: 1.7; }
-    header { background: #047857; color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
-    header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; }
-    main { max-width: 820px; margin: 48px auto; padding: 0 24px; }
-    h1 { font-size: 32px; font-weight: 800; color: #047857; margin-bottom: 8px; }
-    h2 { font-size: 18px; font-weight: 700; margin-top: 28px; color: #0F172A; }
-    p, li { font-size: 14px; color: #334155; }
-    .meta { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #64748B; margin-bottom: 24px; }
-    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 20px 24px; margin-top: 20px; }
-    footer { max-width: 820px; margin: 48px auto; padding: 20px 24px; border-top: 1px solid #E2E8F0; font-size: 12px; color: #64748B; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    footer a { color: #047857; text-decoration: none; font-weight: 600; }
-  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <header>
-    <a href="index.html" style="display:flex;align-items:center;gap:10px;">
-      <img src="assets/logo.png" alt="GoLedgerly" style="width:28px;height:28px;border-radius:7px;" />
+<body class="bg-[#FFFDF7] text-slate-900 font-sans antialiased">
+  <header class="bg-[#047857] text-white px-6 md:px-10 py-4 flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-2.5 font-bold text-sm">
+      <img src="assets/logo.png" alt="GoLedgerly" class="w-7 h-7 rounded-lg" />
       <span>GoLedgerly</span>
     </a>
-    <a href="index.html">← Back to Home</a>
+    <a href="index.html" class="text-xs font-bold uppercase tracking-wider hover:underline">← Back to Home</a>
   </header>
 
-  <main>
-    <h1>Security &amp; Accounting Integrity</h1>
-    <div class="meta">Supported Version: 1.0.x · Contact: jojinn1709@gmail.com</div>
+  <main class="max-w-3xl mx-auto px-6 py-12 space-y-6">
+    <div>
+      <h1 class="text-3xl font-extrabold text-[#047857]">Security &amp; Accounting Integrity</h1>
+      <p class="mt-1 font-mono text-xs text-slate-500">Supported Version: 1.0.x · Contact: jojinn1709@gmail.com</p>
+    </div>
 
-    <div class="card">
-      <h2>1. Financial &amp; Database Integrity</h2>
-      <ul>
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-sm">
+      <h2 class="text-base font-bold">1. Financial &amp; Database Integrity</h2>
+      <ul class="list-disc pl-5 text-sm text-slate-600 space-y-1.5">
         <li><strong>Immutability Triggers</strong>: SQLite database triggers block deletion or silent modification of finalized invoices, posted journal entries, and stock movements.</li>
-        <li><strong>Online Backups</strong>: Backups use SQLite <code>VACUUM INTO</code>, verified with <code>PRAGMA integrity_check</code>, <code>PRAGMA foreign_key_check</code>, and SHA-256 checksums.</li>
+        <li><strong>Online Backups</strong>: Backups use SQLite <code class="font-mono text-[#047857]">VACUUM INTO</code>, verified with <code class="font-mono text-[#047857]">PRAGMA integrity_check</code>, <code class="font-mono text-[#047857]">PRAGMA foreign_key_check</code>, and SHA-256 checksums.</li>
         <li><strong>Local Disk Enforcement</strong>: SQLite network-share UNC paths are rejected to prevent database corruption.</li>
       </ul>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>2. Authentication &amp; LAN Security</h2>
-      <ul>
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-sm">
+      <h2 class="text-base font-bold">2. Authentication &amp; LAN Security</h2>
+      <ul class="list-disc pl-5 text-sm text-slate-600 space-y-1.5">
         <li><strong>Password Hashing</strong>: Passwords are hashed using Argon2id with per-user cryptographic salts.</li>
-        <li><strong>LAN Mode Hardening</strong>: Requires an explicit <code>GOLEDGERLY_AUTH_SECRET</code>, explicit CORS origin allowlist (never <code>*</code> with credentials), and role-based authorization (<code>admin</code>, <code>manager</code>, <code>cashier</code>, <code>auditor</code>).</li>
+        <li><strong>LAN Mode Hardening</strong>: Requires an explicit <code class="font-mono text-[#047857]">GOLEDGERLY_AUTH_SECRET</code>, explicit CORS origin allowlist (never <code class="font-mono">*</code> with credentials), and role-based authorization (<code class="font-mono">admin</code>, <code class="font-mono">manager</code>, <code class="font-mono">cashier</code>, <code class="font-mono">auditor</code>).</li>
       </ul>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>3. Reporting a Vulnerability</h2>
-      <p>Please report security issues privately to <strong>JOJIN JOHN</strong> at <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a> rather than opening a public issue.</p>
-    </div>
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-sm">
+      <h2 class="text-base font-bold">3. Reporting a Vulnerability</h2>
+      <p class="text-sm text-slate-600">
+        Please report security issues privately to <strong>JOJIN JOHN</strong> at <a href="mailto:jojinn1709@gmail.com" class="text-[#047857] font-semibold underline">jojinn1709@gmail.com</a> rather than opening a public issue.
+      </p>
+    </section>
   </main>
 
-  <footer>
+  <footer class="max-w-3xl mx-auto px-6 py-6 border-t border-slate-200 flex flex-wrap justify-between gap-3 text-xs text-slate-500">
     <span>© 2026 JOJIN JOHN · GoLedgerly (GPL-3.0)</span>
-    <span style="display:flex;gap:16px;">
-      <a href="privacy.html">Privacy</a>
-      <a href="terms.html">Terms</a>
-      <a href="index.html">Home</a>
-    </span>
+    <div class="flex gap-4 font-semibold text-[#047857]">
+      <a href="privacy.html" class="hover:underline">Privacy</a>
+      <a href="terms.html" class="hover:underline">Terms</a>
+      <a href="index.html" class="hover:underline">Home</a>
+    </div>
   </footer>
 </body>
 </html>
