@@ -169,6 +169,8 @@ go run ./cmd/server
 
 GoLedgerly is licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** — derivatives and redistributions must remain open-source under GPL-3.0.
 
+- [LICENSE](LICENSE) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [CHANGELOG.md](CHANGELOG.md)
+
 <p align="center">
   <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a> · <a href="https://github.com/jojin1709">GitHub</a> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a></sub>
 </p>
