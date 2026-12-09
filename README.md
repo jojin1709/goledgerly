@@ -26,7 +26,8 @@
   <a href="https://jojin1709.github.io/goledgerly/">Website</a> ·
   <a href="https://github.com/jojin1709/goledgerly/releases/latest">Download</a> ·
   <a href="web-ui/API_CONTRACT.md">API Contract</a> ·
-  <a href="https://jojin1709.github.io/goledgerly/swagger.json">Swagger / OpenAPI JSON</a> ·
+  <a href="https://jojin1709.github.io/goledgerly/swagger.html">Swagger UI</a> ·
+  <a href="https://jojin1709.github.io/goledgerly/swagger.json">swagger.json</a> ·
   <a href="web-ui/API_GAPS.md">API Gaps</a> ·
   <a href="https://github.com/jojin1709/goledgerly/issues">Issues</a>
 </p>

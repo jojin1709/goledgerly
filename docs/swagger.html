@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoLedgerly REST API — Swagger UI</title>
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/jojin1709/goledgerly/main/assets/logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  <style>
+    .swagger-ui .topbar { display: none; }
+    .swagger-ui .info .title { font-family: ui-sans-serif, system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 antialiased">
+  <header class="border-b border-slate-200 bg-[#047857] text-white">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <div class="flex items-center gap-3">
+        <img src="https://raw.githubusercontent.com/jojin1709/goledgerly/main/assets/logo.png" alt="GoLedgerly" class="h-9 w-9 rounded-lg shadow" />
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight">GoLedgerly REST API</h1>
+          <p class="text-xs text-emerald-100">OpenAPI 3.0.3 · Integer Paise GST Billing, Inventory &amp; Double-Entry Ledger</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs font-bold">
+        <a href="swagger.json" class="rounded-full border border-white/30 bg-white/10 px-3.5 py-1.5 hover:bg-white/20 transition">
+          Raw swagger.json
+        </a>
+        <a href="index.html" class="rounded-full bg-white px-4 py-1.5 text-[#047857] hover:bg-emerald-50 transition">
+          Back to Website
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    <div id="swagger-ui" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"></div>
+  </main>
+
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = () => {
+      window.ui = SwaggerUIBundle({
+        url: './swagger.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [SwaggerUIBundle.presets.apis],
+        layout: 'BaseLayout',
+      });
+    };
+  </script>
+</body>
+</html>
