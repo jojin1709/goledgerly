@@ -1,4 +1,18 @@
+param(
+    [string]$Version = ""
+)
+
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    if ($env:GOLEDGERLY_VERSION) {
+        $Version = $env:GOLEDGERLY_VERSION.TrimStart('v', 'V')
+    } else {
+        $Version = "1.2.0"
+    }
+} else {
+    $Version = $Version.TrimStart('v', 'V')
+}
 
 $RepoRoot = $PSScriptRoot
 $AssetsDir = Join-Path $RepoRoot "assets"
@@ -10,7 +24,7 @@ $UIDistDest = Join-Path $BackendDir "internal\server\ui_dist"
 $DistDir = Join-Path $RepoRoot "dist"
 $OutputExe = Join-Path $DistDir "GoLedgerly.exe"
 $IssPath = Join-Path $RepoRoot "installer\GoLedgerly.iss"
-$SetupExe = Join-Path $DistDir "GoLedgerly-Setup-1.0.0.exe"
+$SetupExe = Join-Path $DistDir "GoLedgerly-Setup-$Version.exe"
 
 # Ensure local Go and GOPATH\bin are discoverable
 $LocalGoBin = Join-Path $env:LOCALAPPDATA "Programs\Go\bin"
@@ -101,7 +115,7 @@ try {
     $env:GOOS = "windows"
     $env:GOARCH = "amd64"
     $env:CGO_ENABLED = "0"
-    & go build -ldflags="-s -w -H=windowsgui" -o $OutputExe ./cmd/server
+    & go build -ldflags="-s -w -H=windowsgui -X goledgerly/internal/config.AppVersion=$Version" -o $OutputExe ./cmd/server
     if ($LASTEXITCODE -ne 0) { throw "go build failed with exit code $LASTEXITCODE" }
 } finally {
     Remove-Item Env:GOOS -ErrorAction SilentlyContinue
@@ -124,18 +138,18 @@ $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 if ($iscc) {
     Write-Host "  Found ISCC: $iscc"
-    & $iscc $IssPath
+    & $iscc "/DMyAppVersion=$Version" $IssPath
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
     Write-Host ""
-    Write-Host "Packaging complete!" -ForegroundColor Green
+    Write-Host "Packaging complete! (version $Version)" -ForegroundColor Green
     Write-Host "  Executable: $OutputExe ($exeSizeMB MB)"
     Write-Host "  Installer:  $SetupExe"
 } else {
     Write-Host ""
-    Write-Host "Executable build succeeded!" -ForegroundColor Green
+    Write-Host "Executable build succeeded! (version $Version)" -ForegroundColor Green
     Write-Host "  Executable: $OutputExe ($exeSizeMB MB)"
     Write-Host ""
-    Write-Host "Inno Setup 6 (ISCC.exe) was not found. To build GoLedgerly-Setup-1.0.0.exe:" -ForegroundColor Yellow
+    Write-Host "Inno Setup 6 (ISCC.exe) was not found. To build GoLedgerly-Setup-$Version.exe:" -ForegroundColor Yellow
     Write-Host "  1. Install Inno Setup 6 from https://jrsoftware.org/isdl.php"
-    Write-Host "  2. Re-run: powershell -ExecutionPolicy Bypass -File .\build.ps1"
+    Write-Host "  2. Re-run: powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version $Version"
 }

@@ -10,6 +10,9 @@ import (
 	"time"
 )
 
+// AppVersion is overridden at build time via -ldflags "-X goledgerly/internal/config.AppVersion=...".
+var AppVersion = "1.2.0"
+
 // ServerMode defines how the GoLedgerly HTTP server binds and enforces security.
 type ServerMode string
 
@@ -63,7 +66,7 @@ func DefaultConfig() Config {
 	}
 	return Config{
 		AppName:              "GoLedgerly",
-		Version:              "1.1.0",
+		Version:              AppVersion,
 		Mode:                 ModeLocal,
 		Host:                 "127.0.0.1",
 		Port:                 8080,

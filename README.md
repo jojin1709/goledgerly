@@ -36,7 +36,7 @@
 
 ## Why GoLedgerly
 
-- **Zero Electron / WebView Overhead** — Single `~11 MB` native Windows executable (`GoLedgerly.exe`) with the compiled React frontend embedded via `//go:embed`, a native Windows system tray, and automatic browser launch.
+- **Native Windows Desktop Window (WebView2)** — Single `~11 MB` Windows executable (`GoLedgerly.exe`) with the compiled React frontend embedded via `//go:embed`, a native WebView2 desktop window, AMOLED Black Dark Mode, Windows system tray integration, and in-app GitHub Releases auto-updates. Never opens Chrome or Edge separately.
 - **Exact Integer Accounting** — All currency values are stored as `int64` paise (`1 INR = 100 paise`) and GST rates in basis points (`1800 = 18.00%`). No `float64` arithmetic is used for financial or stock calculations.
 - **Indian GST Billing Engine** — Deterministic CGST + SGST (intra-state), IGST (inter-state / SEZ), 5%/12%/18%/28%/zero-rated/exempt slabs, tax-exclusive & tax-inclusive pricing, and A4 GST invoice printouts.
 - **Multi-Unit Inventory Ledger** — Convert between base and alternate units (e.g., `1 Box = 12 Pieces`) with immutable `stock_movements`, reorder alerts, and historical cost valuation.
@@ -47,9 +47,9 @@
 
 ## Download & Install (Windows)
 
-1. Download **`GoLedgerly-Setup-1.0.0.exe`** (Windows Installer) or **`GoLedgerly.exe`** (standalone) from **[GitHub Releases](https://github.com/jojin1709/goledgerly/releases/latest)**.
-2. Run `GoLedgerly-Setup-1.0.0.exe` (if Windows SmartScreen prompts for new unsigned apps, click **More info → Run anyway**).
-3. Launch **GoLedgerly** from your Desktop or Start Menu — it starts quietly in the Windows system tray and opens `http://127.0.0.1:8080` in your default browser.
+1. Download **`GoLedgerly-Setup-*.exe`** (Windows Installer) or **`GoLedgerly.exe`** (standalone) from **[GitHub Releases](https://github.com/jojin1709/goledgerly/releases/latest)**.
+2. Run `GoLedgerly-Setup-*.exe` (if Windows SmartScreen prompts for new unsigned apps, click **More info → Run anyway**). The installer automatically installs Microsoft Edge WebView2 Runtime if not already present.
+3. Launch **GoLedgerly** from your Desktop or Start Menu — it opens directly in its own native desktop window and sits quietly in the Windows system tray.
 
 > **Upgrades & Uninstall Safety:** Installing a new version closes running `GoLedgerly.exe` instances and updates only `{autopf}\GoLedgerly`. Uninstalling removes only program files and shortcuts. Your accounting database, backups, and logs in `%USERPROFILE%\Documents\GoLedgerly` are **never** deleted or overwritten.
 
@@ -64,10 +64,11 @@
 | **Logs** | `%USERPROFILE%\Documents\GoLedgerly\logs\goledgerly.log` |
 
 - **System Tray Menu**:
-  - **Open GoLedgerly** — Opens the web app in your default browser.
+  - **Open GoLedgerly** — Focuses and restores the native GoLedgerly desktop window.
   - **Open Data & Backups Folder** — Opens `%USERPROFILE%\Documents\GoLedgerly` in Windows File Explorer.
-  - **Exit GoLedgerly** — Gracefully shuts down the HTTP server, closes SQLite, and removes the tray icon.
-- **CLI Flags**: `-open-browser=false` (disable auto-browser launch), `-no-tray` (disable system tray).
+  - **Exit GoLedgerly** — Gracefully shuts down the desktop window, HTTP server, background workers, and SQLite.
+- **CLI Flags**: `-headless` (run backend without desktop window), `-no-tray` (disable system tray).
+- **In-App Updates & Themes**: Switch between Light, **AMOLED Black Dark Mode**, and System themes, inspect local storage paths, read Terms/Privacy/Security policies, and check/install updates directly under **Settings & About**.
 - **Legacy Migration**: If `%USERPROFILE%\Documents\GoLedgerly\data\goledgerly.db` does not exist and a single Phase 4 database exists at `./data/goledgerly.db` or `<exe-dir>\data\goledgerly.db`, GoLedgerly checkpoints WAL, snapshots it via `VACUUM INTO`, verifies integrity, and copies legacy `.db` backups without deleting the original files.
 
 ---
@@ -123,7 +124,7 @@
 cd backend
 go mod tidy
 go test -race -count=1 ./...
-go run ./cmd/server -no-tray -open-browser=false
+go run ./cmd/server -no-tray -headless
 
 # Terminal 2: React frontend (http://localhost:5173)
 cd web-ui

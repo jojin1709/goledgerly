@@ -17,71 +17,71 @@
 
 @media screen {
   html.dark body {
-    background-color: #0B1120 !important;
-    color: #F1F5F9 !important;
+    background-color: #000000 !important;
+    color: #FAFAFA !important;
   }
 
   html.dark .bg-\[\#F8FAFC\],
   html.dark .bg-slate-50 {
-    background-color: #0B1120 !important;
+    background-color: #000000 !important;
   }
 
   html.dark .bg-white {
-    background-color: #111827 !important;
+    background-color: #09090B !important;
   }
 
   html.dark .bg-slate-100 {
-    background-color: #1E293B !important;
+    background-color: #141416 !important;
   }
 
   html.dark .bg-emerald-50 {
-    background-color: rgba(4, 120, 87, 0.22) !important;
+    background-color: rgba(4, 120, 87, 0.20) !important;
   }
 
   html.dark .border-\[\#E2E8F0\],
   html.dark .border-slate-200,
   html.dark .border-slate-100 {
-    border-color: #1E293B !important;
+    border-color: #242428 !important;
   }
 
   html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
   html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #1E293B !important;
+    border-color: #242428 !important;
   }
 
   html.dark .text-\[\#0F172A\],
   html.dark .text-slate-900,
   html.dark .text-slate-800 {
-    color: #F1F5F9 !important;
+    color: #FAFAFA !important;
   }
 
   html.dark .text-\[\#64748B\],
   html.dark .text-slate-600,
   html.dark .text-slate-500 {
-    color: #94A3B8 !important;
+    color: #A1A1AA !important;
   }
 
   html.dark input,
   html.dark select,
   html.dark textarea {
-    background-color: #0F172A !important;
-    border-color: #334155 !important;
-    color: #F1F5F9 !important;
+    background-color: #111113 !important;
+    border-color: #27272A !important;
+    color: #FAFAFA !important;
   }
 
   html.dark input::placeholder,
   html.dark textarea::placeholder {
-    color: #64748B !important;
+    color: #71717A !important;
   }
 
   html.dark .hover\:bg-slate-50:hover,
   html.dark .hover\:bg-slate-100:hover {
-    background-color: #1E293B !important;
+    background-color: #18181B !important;
   }
 
   html.dark thead.bg-\[\#F8FAFC\],
   html.dark tr.bg-\[\#F8FAFC\] {
-    background-color: #0F172A !important;
+    background-color: #111113 !important;
   }
 }
 

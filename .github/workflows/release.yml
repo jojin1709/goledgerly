@@ -51,7 +51,11 @@ jobs:
       - name: Build Executable and Inno Setup Installer
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File .\build.ps1
+          $tag = "$env:GITHUB_REF_NAME"
+          if ([string]::IsNullOrWhiteSpace($tag) -or -not $tag.StartsWith("v")) {
+            $tag = "1.2.0"
+          }
+          powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version $tag
 
       - name: Verify Release Artifacts
         shell: pwsh
