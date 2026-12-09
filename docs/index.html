@@ -239,103 +239,6 @@
     .mini-gopher.bob-a { animation: floatBob 4.2s ease-in-out infinite; }
     .mini-gopher.bob-b { animation: floatAlt 5s ease-in-out infinite; }
 
-    /* Centerpiece Floating App Card */
-    .centerpiece-stage {
-      position: relative;
-      z-index: 10;
-      margin-top: -13.5vw;
-      width: min(640px, 94vw);
-      perspective: 1200px;
-      will-change: transform;
-    }
-    .invoice-card {
-      background: #0F172A;
-      color: #F8FAFC;
-      border-radius: 20px;
-      padding: 0;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 36px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(16, 185, 129, 0.25);
-      transform: rotate(-3.5deg);
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
-    }
-    .centerpiece-stage:hover .invoice-card {
-      transform: rotate(0deg) translateY(-6px);
-    }
-    .app-titlebar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      background: #1E293B;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .app-dots { display: flex; gap: 6px; }
-    .app-dots span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .app-body {
-      display: grid;
-      grid-template-columns: 150px 1fr;
-      min-height: 250px;
-    }
-    .app-sidebar {
-      background: #0B1120;
-      border-right: 1px solid rgba(255, 255, 255, 0.07);
-      padding: 14px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 11px;
-    }
-    .app-nav-pill {
-      padding: 6px 10px;
-      border-radius: 7px;
-      color: #94A3B8;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .app-nav-pill.active {
-      background: rgba(16, 185, 129, 0.18);
-      color: #34D399;
-    }
-    .app-main {
-      padding: 16px 18px;
-      background: linear-gradient(165deg, #0F172A 0%, #06281E 100%);
-    }
-    .kpi-mini-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .kpi-mini {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-    .bar-anim {
-      transform-origin: bottom;
-      animation: barRise 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes barRise {
-      from { transform: scaleY(0.1); opacity: 0.3; }
-      to { transform: scaleY(1); opacity: 1; }
-    }
-    @media (max-width: 600px) {
-      .app-body { grid-template-columns: 1fr; }
-      .app-sidebar { display: none; }
-    }
-    .invoice-card.slide-out {
-      opacity: 0;
-      transform: translateX(120px) rotate(10deg) scale(0.95);
-    }
-    .invoice-card.slide-in {
-      opacity: 0;
-      transform: translateX(-120px) rotate(-10deg) scale(0.95);
-    }
-
     /* Hero bottom bar */
     .hero-bottom {
       width: 100%;
@@ -535,7 +438,6 @@
     @media (max-width: 900px) {
       .nav-links, .section-rail, .mini-gopher { display: none; }
       .split-grid, .cards-3, .footer-cols { grid-template-columns: 1fr; }
-      .centerpiece-stage { margin-top: -28px; }
       .mascot-wrap { top: 12%; left: 4%; }
       .mascot-wrap img { width: 64px; height: 64px; }
       .starburst { top: 13%; right: 4%; width: 62px; height: 62px; font-size: 11px; }
@@ -589,79 +491,6 @@
 
     <!-- Giant Display Headline -->
     <h1 id="heroHeadline" class="hero-word font-display">LEDGER</h1>
-
-    <!-- Centerpiece Interactive GoLedgerly App Window -->
-    <div id="centerpiece" class="centerpiece-stage">
-      <div id="invoiceCard" class="invoice-card">
-        <div class="app-titlebar">
-          <div class="app-dots">
-            <span style="background:#EF4444;"></span>
-            <span style="background:#F59E0B;"></span>
-            <span style="background:#10B981;"></span>
-          </div>
-          <div id="cardTitle" class="font-mono" style="font-size:11px;color:#CBD5E1;font-weight:700;">
-            GoLedgerly Desktop · INV-2026-27/00042
-          </div>
-          <span id="cardBadge" class="font-mono" style="background:rgba(16,185,129,0.2);color:#34D399;border:1px solid rgba(52,211,153,0.35);font-size:10px;font-weight:700;padding:2px 8px;border-radius:9999px;">
-            WAL · LOCAL
-          </span>
-        </div>
-
-        <div class="app-body">
-          <div class="app-sidebar">
-            <div style="display:flex;align-items:center;gap:7px;padding:2px 4px 8px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:4px;">
-              <img src="assets/logo.png" alt="" style="width:20px;height:20px;border-radius:5px;" />
-              <span style="font-weight:700;color:#fff;font-size:12px;">Shree Ganesh</span>
-            </div>
-            <div class="app-nav-pill active">● Billing (F2)</div>
-            <div class="app-nav-pill">○ Parties</div>
-            <div class="app-nav-pill">○ Stock Ledger</div>
-            <div class="app-nav-pill">○ GST Reports</div>
-            <div class="app-nav-pill">○ Backups</div>
-          </div>
-
-          <div class="app-main">
-            <div class="kpi-mini-grid">
-              <div class="kpi-mini">
-                <div style="font-size:9px;color:#94A3B8;text-transform:uppercase;">Today Sales</div>
-                <div class="font-mono" style="font-size:13px;font-weight:700;color:#34D399;margin-top:2px;">₹48,250.00</div>
-              </div>
-              <div class="kpi-mini">
-                <div style="font-size:9px;color:#94A3B8;text-transform:uppercase;">CGST + SGST</div>
-                <div class="font-mono" style="font-size:13px;font-weight:700;color:#FBBF24;margin-top:2px;">₹8,685.00</div>
-              </div>
-              <div class="kpi-mini">
-                <div style="font-size:9px;color:#94A3B8;text-transform:uppercase;">Stock Units</div>
-                <div class="font-mono" style="font-size:13px;font-weight:700;color:#38BDF8;margin-top:2px;">1,240 PCS</div>
-              </div>
-            </div>
-
-            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:11px;font-weight:700;color:#E2E8F0;">MCB 16A (2 BOX) + FR Cable (5 COIL)</span>
-                <span class="font-mono" style="font-size:12px;font-weight:700;color:#34D399;">₹13,098.00</span>
-              </div>
-              <!-- Animated Bar Chart -->
-              <svg viewBox="0 0 280 46" style="width:100%;height:42px;display:block;">
-                <rect x="4" y="22" width="22" height="22" rx="4" fill="#065F46" class="bar-anim"/>
-                <rect x="34" y="14" width="22" height="30" rx="4" fill="#047857" class="bar-anim"/>
-                <rect x="64" y="18" width="22" height="26" rx="4" fill="#059669" class="bar-anim"/>
-                <rect x="94" y="8" width="22" height="36" rx="4" fill="#10B981" class="bar-anim"/>
-                <rect x="124" y="12" width="22" height="32" rx="4" fill="#34D399" class="bar-anim"/>
-                <rect x="154" y="4" width="22" height="40" rx="4" fill="#10B981" class="bar-anim"/>
-                <rect x="184" y="16" width="22" height="28" rx="4" fill="#059669" class="bar-anim"/>
-                <rect x="214" y="6" width="22" height="38" rx="4" fill="#F59E0B" class="bar-anim"/>
-                <rect x="244" y="2" width="22" height="42" rx="4" fill="#34D399" class="bar-anim"/>
-              </svg>
-              <div id="cardSub" class="font-mono" style="margin-top:6px;font-size:10px;color:#94A3B8;display:flex;justify-content:space-between;">
-                <span>SQLite WAL · Zero Float Drift</span>
-                <span style="color:#34D399;">✓ BALANCED</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- Bottom Hero Controls -->
     <div class="hero-bottom">
@@ -951,11 +780,8 @@
   <script>
     const topnav = document.getElementById('topnav');
     const railItems = document.querySelectorAll('.rail-item');
-    const centerpiece = document.getElementById('centerpiece');
-    const invoiceCard = document.getElementById('invoiceCard');
     const sections = ['hero', 'gst-engine', 'accounting', 'why-go', 'download'].map((id) => document.getElementById(id));
 
-    // Scroll-linked parallax on centerpiece & active section rail
     let ticking = false;
     window.addEventListener('scroll', () => {
       if (ticking) return;
@@ -963,11 +789,6 @@
       requestAnimationFrame(() => {
         const y = window.scrollY;
         topnav.classList.toggle('scrolled', y > 40);
-
-        const progress = Math.min(1, y / Math.max(1, window.innerHeight));
-        if (centerpiece) {
-          centerpiece.style.transform = `translateY(${progress * 38}px) scale(${1 - progress * 0.04})`;
-        }
 
         let current = 'hero';
         const mid = y + window.innerHeight * 0.4;
@@ -1007,11 +828,8 @@
       if (bubble) bubble.textContent = quotes[qIdx];
     });
 
-    // Hero Mode Switcher (DESKTOP <-> LAN MODE) with slide-out / slide-in card animation
+    // Hero Mode Switcher (DESKTOP <-> LAN MODE)
     const headline = document.getElementById('heroHeadline');
-    const cardTitle = document.getElementById('cardTitle');
-    const cardBadge = document.getElementById('cardBadge');
-    const cardSub = document.getElementById('cardSub');
     const heroCopy = document.getElementById('heroCopy');
     const modeButtons = document.querySelectorAll('.mode-switch button');
 
@@ -1023,31 +841,16 @@
         const mode = btn.getAttribute('data-mode');
 
         headline.classList.add('switching');
-        invoiceCard.classList.add('slide-out');
-
         setTimeout(() => {
           if (mode === 'lan') {
             headline.textContent = 'BILLING';
-            cardTitle.textContent = 'COUNTER-02 · 192.168.1.10:8080';
-            cardBadge.textContent = 'LAN RBAC · ARGON2ID';
-            cardSub.innerHTML = '<span>Central SQLite Authority · Explicit CORS</span><span style="color:#38BDF8;">✓ SYNCED</span>';
             heroCopy.textContent = 'Run multiple billing counters over your shop LAN. The Go server acts as the central SQLite authority with Argon2id auth & role-based permissions.';
           } else {
             headline.textContent = 'LEDGER';
-            cardTitle.textContent = 'GoLedgerly Desktop · INV-2026-27/00042';
-            cardBadge.textContent = 'WAL · LOCAL';
-            cardSub.innerHTML = '<span>SQLite WAL · Zero Float Drift</span><span style="color:#34D399;">✓ BALANCED</span>';
             heroCopy.textContent = 'Offline-first GST billing, multi-unit inventory & double-entry accounting for Indian electrical & hardware wholesalers.';
           }
-          invoiceCard.classList.remove('slide-out');
-          invoiceCard.classList.add('slide-in');
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              invoiceCard.classList.remove('slide-in');
-              headline.classList.remove('switching');
-            });
-          });
-        }, 220);
+          headline.classList.remove('switching');
+        }, 200);
       });
     });
   </script>
