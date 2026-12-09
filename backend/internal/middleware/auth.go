@@ -81,7 +81,11 @@ func VerifyToken(secret, token string) (Claims, error) {
 // a bearer token is supplied, its claims are still attached to context.
 func Auth(cfg config.Config, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/v1/health" || r.URL.Path == "/api/v1/version" || r.URL.Path == "/api/v1/auth/login" {
+		if r.URL.Path == "/api/v1/health" ||
+			r.URL.Path == "/api/v1/version" ||
+			r.URL.Path == "/api/v1/auth/login" ||
+			r.URL.Path == "/api/v1/openapi.json" ||
+			r.URL.Path == "/api/v1/swagger.json" {
 			next.ServeHTTP(w, r)
 			return
 		}

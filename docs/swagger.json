@@ -1,0 +1,412 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "GoLedgerly REST API",
+    "version": "1.2.0",
+    "description": "Offline-first Indian GST billing, multi-unit inventory, and double-entry accounting REST API. All monetary amounts are exact integer paise (int64; 1 INR = 100 paise) and GST rates are integer basis points (1800 = 18.00%).",
+    "contact": {
+      "name": "JOJIN JOHN",
+      "url": "https://github.com/jojin1709/goledgerly",
+      "email": "jojinn1709@gmail.com"
+    },
+    "license": {
+      "name": "GNU GPL-3.0",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080",
+      "description": "Local GoLedgerly Desktop / Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "HMAC-SHA256"
+      }
+    },
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" }
+            },
+            "required": ["code", "message"]
+          }
+        }
+      },
+      "Company": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "trade_name": { "type": "string" },
+          "gstin": { "type": "string" },
+          "state_code": { "type": "string", "example": "27" },
+          "address": { "type": "string" },
+          "phone": { "type": "string" },
+          "email": { "type": "string" },
+          "fy_start_month": { "type": "integer" },
+          "invoice_prefix": { "type": "string" },
+          "default_invoice_terms": { "type": "string" },
+          "bank_account_details": { "type": "string" },
+          "upi_id": { "type": "string" },
+          "allow_negative_stock": { "type": "boolean" },
+          "purchase_accounting_policy": { "type": "string", "enum": ["inventory", "purchase_expense"] }
+        }
+      },
+      "Party": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "party_type": { "type": "string", "enum": ["CUSTOMER", "SUPPLIER", "BOTH"] },
+          "gstin": { "type": "string" },
+          "state_code": { "type": "string" },
+          "phone": { "type": "string" },
+          "billing_address": { "type": "string" },
+          "credit_limit_paise": { "type": "integer", "format": "int64" },
+          "opening_balance_paise": { "type": "integer", "format": "int64" },
+          "opening_balance_type": { "type": "string", "enum": ["DR", "CR"] },
+          "current_balance_paise": { "type": "integer", "format": "int64" }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "sku": { "type": "string" },
+          "barcode": { "type": "string" },
+          "hsn_code": { "type": "string" },
+          "category": { "type": "string" },
+          "base_unit": { "type": "string" },
+          "alternate_unit": { "type": "string" },
+          "conversion_factor": { "type": "integer", "format": "int64" },
+          "purchase_price_paise": { "type": "integer", "format": "int64" },
+          "selling_price_paise": { "type": "integer", "format": "int64" },
+          "mrp_paise": { "type": "integer", "format": "int64" },
+          "gst_rate_bps": { "type": "integer", "format": "int64", "example": 1800 },
+          "low_stock_threshold": { "type": "integer", "format": "int64" },
+          "current_stock_base": { "type": "integer", "format": "int64" }
+        }
+      },
+      "InvoiceLineInput": {
+        "type": "object",
+        "required": ["item_id", "unit_name", "qty", "rate_paise"],
+        "properties": {
+          "item_id": { "type": "integer", "format": "int64" },
+          "unit_name": { "type": "string" },
+          "qty": { "type": "integer", "format": "int64" },
+          "rate_paise": { "type": "integer", "format": "int64" },
+          "discount_paise": { "type": "integer", "format": "int64" },
+          "gst_rate_bps": { "type": "integer", "format": "int64" }
+        }
+      },
+      "InvoiceCreateRequest": {
+        "type": "object",
+        "required": ["invoice_type", "party_id", "invoice_date", "items"],
+        "properties": {
+          "invoice_type": { "type": "string", "enum": ["SALES", "PURCHASE"] },
+          "party_id": { "type": "integer", "format": "int64" },
+          "invoice_date": { "type": "string", "format": "date" },
+          "place_of_supply_state": { "type": "string" },
+          "is_tax_inclusive": { "type": "boolean" },
+          "supply_treatment": { "type": "string", "enum": ["taxable", "zero_rated", "exempt"] },
+          "payment_mode": { "type": "string", "enum": ["CREDIT", "CASH", "UPI", "BANK_TRANSFER", "CHEQUE"] },
+          "discount_paise": { "type": "integer", "format": "int64" },
+          "notes": { "type": "string" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceLineInput" } }
+        }
+      }
+    }
+  },
+  "security": [
+    {},
+    { "BearerAuth": [] }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health check",
+        "responses": { "200": { "description": "Server and SQLite health status" } }
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Application version metadata",
+        "responses": { "200": { "description": "App version and runtime details" } }
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Storage paths, runtime metadata, developer & legal links",
+        "responses": { "200": { "description": "Resolved data/backup/log paths and attribution" } }
+      }
+    },
+    "/api/v1/system/update/check": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Check GitHub Releases for a newer GoLedgerly version",
+        "responses": { "200": { "description": "Latest release comparison" } }
+      }
+    },
+    "/api/v1/system/update/apply": {
+      "post": {
+        "tags": ["System"],
+        "summary": "Download and launch official GoLedgerly Windows Setup update",
+        "responses": { "202": { "description": "Update installer started" } }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "tags": ["System"],
+        "summary": "OpenAPI 3.0 specification (alias: /api/v1/swagger.json)",
+        "responses": { "200": { "description": "OpenAPI 3.0 JSON schema" } }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Authenticate user and obtain HMAC bearer token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "company_id": { "type": "integer", "format": "int64" },
+                  "username": { "type": "string" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "JWT-style HMAC token and user profile" },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/api/v1/company": {
+      "get": {
+        "tags": ["Company"],
+        "summary": "Get active company & GST settings",
+        "responses": { "200": { "description": "Company settings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Company" } } } } }
+      },
+      "put": {
+        "tags": ["Company"],
+        "summary": "Update company & GST settings",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Company" } } } },
+        "responses": { "200": { "description": "Updated company settings" } }
+      }
+    },
+    "/api/v1/parties": {
+      "get": {
+        "tags": ["Parties"],
+        "summary": "List parties with search and pagination",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["CUSTOMER", "SUPPLIER", "BOTH"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paginated party list" } }
+      },
+      "post": {
+        "tags": ["Parties"],
+        "summary": "Create customer or supplier (posts opening balance atomically)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Party" } } } },
+        "responses": { "201": { "description": "Created party" } }
+      }
+    },
+    "/api/v1/parties/{id}": {
+      "get": {
+        "tags": ["Parties"],
+        "summary": "Get party details, balance, and recent ledger",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Party detail" } }
+      },
+      "put": {
+        "tags": ["Parties"],
+        "summary": "Update party profile",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated party" } }
+      }
+    },
+    "/api/v1/items": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "List inventory items with search, low-stock filter, and pagination",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "low_stock", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paginated item catalog" } }
+      },
+      "post": {
+        "tags": ["Inventory"],
+        "summary": "Create inventory item with optional alternate unit and opening stock",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } },
+        "responses": { "201": { "description": "Created item" } }
+      }
+    },
+    "/api/v1/items/{id}": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "Get item details and stock movement history",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Item detail" } }
+      },
+      "put": {
+        "tags": ["Inventory"],
+        "summary": "Update item metadata and pricing",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Updated item" } }
+      }
+    },
+    "/api/v1/items/{id}/adjust-stock": {
+      "post": {
+        "tags": ["Inventory"],
+        "summary": "Record audited manual stock adjustment",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Adjusted stock movement recorded" } }
+      }
+    },
+    "/api/v1/invoices": {
+      "get": {
+        "tags": ["Invoices"],
+        "summary": "List sales invoices and purchase bills",
+        "parameters": [
+          { "name": "invoice_type", "in": "query", "schema": { "type": "string", "enum": ["sale", "purchase"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["draft", "finalized", "cancelled"] } },
+          { "name": "party_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paginated invoice list" } }
+      },
+      "post": {
+        "tags": ["Invoices"],
+        "summary": "Create a draft sales invoice or purchase bill",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvoiceCreateRequest" } } } },
+        "responses": { "201": { "description": "Created draft invoice" } }
+      }
+    },
+    "/api/v1/invoices/{id}": {
+      "get": {
+        "tags": ["Invoices"],
+        "summary": "Get invoice detail with line items",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Invoice detail" } }
+      },
+      "put": {
+        "tags": ["Invoices"],
+        "summary": "Edit a draft invoice (finalized and cancelled invoices are immutable)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvoiceCreateRequest" } } } },
+        "responses": { "200": { "description": "Updated draft invoice" } }
+      }
+    },
+    "/api/v1/invoices/{id}/finalize": {
+      "post": {
+        "tags": ["Invoices"],
+        "summary": "Finalize draft invoice (allocates sequence number, posts journal and stock movements)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Finalized invoice" } }
+      }
+    },
+    "/api/v1/invoices/{id}/cancel": {
+      "post": {
+        "tags": ["Invoices"],
+        "summary": "Cancel finalized invoice (posts reversing journal and stock movements)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Cancelled invoice" } }
+      }
+    },
+    "/api/v1/payments": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "List customer receipts and supplier payments",
+        "responses": { "200": { "description": "Paginated payments list" } }
+      },
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Record payment/receipt with invoice allocations and journal posting",
+        "responses": { "201": { "description": "Recorded payment" } }
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Get payment detail and allocations",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Payment detail" } }
+      }
+    },
+    "/api/v1/reports/dashboard": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Live KPI summary (today sales, collections, receivables, payables, low-stock count)",
+        "responses": { "200": { "description": "Dashboard summary in paise" } }
+      }
+    },
+    "/api/v1/reports/gst-summary": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "GSTR-1, GSTR-3B, and HSN-wise tax breakdown for date range",
+        "parameters": [
+          { "name": "from", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": { "200": { "description": "GST summary report" } }
+      }
+    },
+    "/api/v1/reports/party-statement/{id}": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Chronological party ledger statement with opening/running/closing balance",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "from", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": { "200": { "description": "Party ledger statement" } }
+      }
+    },
+    "/api/v1/reports/stock-summary": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Inventory valuation summary across all active company items",
+        "responses": { "200": { "description": "Stock valuation summary" } }
+      }
+    },
+    "/api/v1/backups": {
+      "get": {
+        "tags": ["Backups"],
+        "summary": "List verified online SQLite backup history",
+        "responses": { "200": { "description": "Backup records" } }
+      },
+      "post": {
+        "tags": ["Backups"],
+        "summary": "Create and verify an immediate online SQLite VACUUM INTO backup",
+        "responses": { "201": { "description": "Verified backup record" } }
+      }
+    }
+  }
+}

@@ -71,6 +71,8 @@ func BuildRouterWithBackup(ctx context.Context, conn *sql.DB, cfg config.Config,
 	// System & Auth
 	sysHandler := handlers.NewSystemHandler(conn, cfg)
 	sysHandler.RegisterRoutes(mux)
+	mux.HandleFunc("GET /api/v1/openapi.json", serveOpenAPISpec)
+	mux.HandleFunc("GET /api/v1/swagger.json", serveOpenAPISpec)
 
 	authHandler := handlers.NewAuthHandler(authSvc)
 	mux.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
