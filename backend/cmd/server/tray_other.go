@@ -7,6 +7,6 @@ import (
 	"log/slog"
 )
 
-func runTrayLoop(ctx context.Context, _ context.CancelFunc, _, _ string, _ *slog.Logger) {
+func runTrayLoop(ctx context.Context, _ context.CancelFunc, _, _ string, _ func(), _ *slog.Logger) {
 	<-ctx.Done()
 }

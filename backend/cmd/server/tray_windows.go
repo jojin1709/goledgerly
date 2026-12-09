@@ -15,7 +15,7 @@ import (
 //go:embed goledgerly.ico
 var trayIconBytes []byte
 
-func runTrayLoop(ctx context.Context, stop context.CancelFunc, appURL, dataDir string, logger *slog.Logger) {
+func runTrayLoop(ctx context.Context, stop context.CancelFunc, appURL, dataDir string, onOpenWindow func(), logger *slog.Logger) {
 	trayDone := make(chan struct{})
 
 	go func() {
@@ -30,7 +30,7 @@ func runTrayLoop(ctx context.Context, stop context.CancelFunc, appURL, dataDir s
 			systray.SetTitle("GoLedgerly")
 			systray.SetTooltip(fmt.Sprintf("GoLedgerly — Running on %s", appURL))
 
-			mOpen := systray.AddMenuItem("Open GoLedgerly", "Open GoLedgerly in your default web browser")
+			mOpen := systray.AddMenuItem("Open GoLedgerly", "Show GoLedgerly desktop window")
 			mData := systray.AddMenuItem("Open Data & Backups Folder", "Open accounting data and backups folder")
 			systray.AddSeparator()
 			mExit := systray.AddMenuItem("Exit GoLedgerly", "Gracefully shut down GoLedgerly")
@@ -42,8 +42,8 @@ func runTrayLoop(ctx context.Context, stop context.CancelFunc, appURL, dataDir s
 						systray.Quit()
 						return
 					case <-mOpen.ClickedCh:
-						if err := launchBrowser(appURL); err != nil {
-							logger.Warn("tray failed to open browser", "url", appURL, "error", err)
+						if onOpenWindow != nil {
+							onOpenWindow()
 						}
 					case <-mData.ClickedCh:
 						if err := openFolderInExplorer(dataDir); err != nil {

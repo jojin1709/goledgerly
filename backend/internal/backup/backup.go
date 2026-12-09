@@ -27,6 +27,7 @@ type Manager struct {
 	retentionCount int
 	logger         *slog.Logger
 	mu             sync.Mutex
+	wg             sync.WaitGroup
 }
 
 // NewManager creates a backup Manager.
@@ -206,7 +207,9 @@ func (m *Manager) StartScheduler(ctx context.Context, interval time.Duration) {
 	if interval <= 0 {
 		interval = 24 * time.Hour
 	}
+	m.wg.Add(1)
 	go func() {
+		defer m.wg.Done()
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -224,6 +227,24 @@ func (m *Manager) StartScheduler(ctx context.Context, interval time.Duration) {
 			}
 		}
 	}()
+}
+
+// Wait blocks until the background scheduler exits and any in-flight backup
+// operation releases the manager lock, or until ctx is cancelled.
+func (m *Manager) Wait(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() {
+		m.wg.Wait()
+		m.mu.Lock()
+		m.mu.Unlock()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // ListHistory returns recent backup_history rows ordered newest-first.
