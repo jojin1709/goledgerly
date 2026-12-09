@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Component, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider } from './features/auth/AuthContext';
 import { LoginModal } from './features/auth/LoginScreen';
@@ -15,6 +15,40 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { CompanySettingsPage } from './pages/CompanySettingsPage';
 
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class AppErrorBoundary extends Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'Unexpected application error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-[#E2E8F0] rounded-lg p-6 shadow-sm">
+            <h1 className="text-lg font-semibold text-[#0F172A]">GoLedgerly encountered an error</h1>
+            <p className="mt-2 text-sm text-[#64748B]">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#047857] rounded-md hover:bg-[#065F46]"
+            >
+              Reload Application
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   const [commandOpen, setCommandOpen] = useState(false);
 
@@ -30,7 +64,8 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter>
       <ToastProvider>
         <AppProvider>
           <Routes>
@@ -52,7 +87,8 @@ export const App: React.FC = () => {
           <LoginModal />
         </AppProvider>
       </ToastProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 };
 

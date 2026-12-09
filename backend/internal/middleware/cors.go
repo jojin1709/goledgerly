@@ -3,7 +3,9 @@ package middleware
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"slices"
+	"strings"
 )
 
 func writeMiddlewareError(w http.ResponseWriter, status int, code, message string) {
@@ -17,13 +19,29 @@ func writeMiddlewareError(w http.ResponseWriter, status int, code, message strin
 	})
 }
 
+func isSameOrigin(origin string, r *http.Request) bool {
+	if r.Host == "" {
+		return false
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	return strings.EqualFold(u.Scheme, scheme) && strings.EqualFold(u.Host, r.Host)
+}
+
 // CORS enforces an explicit origin allowlist (never '*' with credentials)
-// and rejects disallowed origins on state-changing requests.
+// while always permitting genuine same-origin requests (e.g. embedded UI assets
+// loaded with <script type="module" crossorigin>).
 func CORS(allowedOrigins []string, allowCredentials bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
-			if !slices.Contains(allowedOrigins, origin) {
+			if !isSameOrigin(origin, r) && !slices.Contains(allowedOrigins, origin) {
 				writeMiddlewareError(w, http.StatusForbidden, "origin_not_allowed", "request origin is not in allowlist")
 				return
 			}
