@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoLedgerly — Fast Indian GST Billing &amp; Double-Entry Accounting</title>
+  <meta name="description" content="Offline-first Indian GST billing, multi-unit inventory, and double-entry accounting for Windows. Built in pure Go, SQLite &amp; React by JOJIN JOHN." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald: #047857;
+      --emerald-bright: #059669;
+      --emerald-dark: #064E3B;
+      --go-cyan: #00ADD8;
+      --gold: #F59E0B;
+      --cream: #FFFDF7;
+      --ink: #0F172A;
+      --muted: #64748B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--emerald);
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      letter-spacing: -0.02em;
+      line-height: 0.88;
+      text-transform: uppercase;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .outline-text {
+      color: transparent;
+      -webkit-text-stroke: 2px var(--emerald);
+    }
+
+    .outline-text-white {
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(255, 255, 255, 0.92);
+    }
+
+    /* Top Navigation */
+    .topnav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .topnav.scrolled {
+      background: rgba(4, 120, 87, 0.92);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.92;
+      transition: opacity 0.2s;
+    }
+    .nav-links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      color: var(--emerald-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 22px;
+      border-radius: 9999px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pill-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
+    .pill-btn.emerald { background: var(--emerald); color: #FFFFFF; }
+
+    /* Right-side section tick nav */
+    .section-rail {
+      position: fixed;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rail-item {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      text-decoration: none;
+      color: rgba(255, 255, 255, 0.65);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      mix-blend-mode: difference;
+    }
+    .rail-item .tick {
+      width: 14px;
+      height: 2px;
+      background: currentColor;
+      transition: width 0.2s ease;
+    }
+    .rail-item.active { color: #FFFFFF; }
+    .rail-item.active .tick { width: 26px; }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      background: radial-gradient(circle at 60% 40%, #059669 0%, #047857 55%, #064E3B 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 96px 24px 48px;
+      overflow: hidden;
+    }
+
+    .hero-word {
+      font-size: clamp(6rem, 21vw, 17.5rem);
+      color: #FFFFFF;
+      user-select: none;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    /* Starburst NEW / FREE badge */
+    .starburst {
+      position: absolute;
+      top: 19%;
+      right: 14%;
+      z-index: 15;
+      width: 78px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      transform: rotate(12deg);
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    .starburst svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.22));
+    }
+    .starburst span { position: relative; z-index: 2; text-align: center; line-height: 1.05; }
+
+    /* Floating Gopher Mascot */
+    .mascot-wrap {
+      position: absolute;
+      top: 18%;
+      left: 7%;
+      z-index: 16;
+      cursor: pointer;
+      animation: floatBob 3.6s ease-in-out infinite;
+    }
+    .mascot-wrap img {
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      transition: transform 0.2s ease;
+    }
+    .mascot-wrap:hover img { transform: scale(1.08) rotate(-4deg); }
+    .mascot-bubble {
+      position: absolute;
+      top: -28px;
+      left: 62px;
+      background: #FFFFFF;
+      color: var(--emerald-dark);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .mascot-wrap:hover .mascot-bubble,
+    .mascot-bubble.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Centerpiece Floating App Card (overlaps giant hero text like the bottle in the video!) */
+    .centerpiece-stage {
+      position: relative;
+      z-index: 10;
+      margin-top: -12.5vw;
+      width: min(560px, 92vw);
+      perspective: 1200px;
+    }
+    .invoice-card {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 32px 70px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.25);
+      transform: rotate(-4deg);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .centerpiece-stage:hover .invoice-card {
+      transform: rotate(0deg) translateY(-6px);
+    }
+
+    /* Hero bottom bar */
+    .hero-bottom {
+      width: 100%;
+      max-width: 1200px;
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 12;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 9999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 7px 16px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .mode-switch button.active {
+      background: #FFFFFF;
+      color: var(--emerald-dark);
+    }
+
+    /* Alternating Sections */
+    .sec-white {
+      background: #FFFFFF;
+      color: var(--ink);
+      padding: 96px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+    .sec-emerald {
+      background: var(--emerald);
+      color: #FFFFFF;
+      padding: 96px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .giant-sub {
+      font-size: clamp(3rem, 7.5vw, 6.2rem);
+    }
+
+    /* Ledger Flow SVG Pipe (mirrors the milk pour into glass!) */
+    .flow-card {
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 20px;
+      padding: 24px;
+      color: var(--ink);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 3-Column Product / Download Cards */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 40px;
+    }
+    .dl-card {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+      transition: transform 0.22s ease;
+    }
+    .dl-card:hover { transform: translateY(-6px); }
+
+    /* Wavy Footer Transition */
+    .wave-wrap {
+      background: var(--emerald);
+      line-height: 0;
+    }
+    .footer-cream {
+      background: var(--cream);
+      color: var(--ink);
+      padding: 64px 32px 40px;
+    }
+    .footer-cols {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 1px solid #E2E8F0;
+    }
+    .footer-cols h4 {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    .footer-cols a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .footer-cols a:hover { color: var(--emerald); }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: rotate(12deg) translateY(0); }
+      50% { transform: rotate(16deg) translateY(-6px); }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links, .section-rail { display: none; }
+      .split-grid, .cards-3, .footer-cols { grid-template-columns: 1fr; }
+      .centerpiece-stage { margin-top: -28px; }
+      .mascot-wrap { top: 12%; left: 4%; }
+      .mascot-wrap img { width: 64px; height: 64px; }
+      .starburst { top: 13%; right: 4%; width: 62px; height: 62px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navbar -->
+  <header id="topnav" class="topnav">
+    <a href="#hero" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;">
+      <img src="assets/logo.png" alt="GoLedgerly" style="width:34px;height:34px;border-radius:9px;" />
+      <span style="font-weight:800;font-size:15px;letter-spacing:-0.02em;">GoLedgerly</span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#gst-engine">GST Engine</a></li>
+      <li><a href="#accounting">Accounting</a></li>
+      <li><a href="#why-go">Architecture</a></li>
+      <li><a href="#download">Download</a></li>
+    </ul>
+
+    <a href="https://github.com/jojin1709/goledgerly/releases/latest" class="pill-btn">
+      Download v1.0.0
+    </a>
+  </header>
+
+  <!-- Right-Side Section Rail (01 - 05) -->
+  <nav class="section-rail" aria-label="Section indicator">
+    <a href="#hero" class="rail-item active" data-sec="hero"><span>01</span><span class="tick"></span></a>
+    <a href="#gst-engine" class="rail-item" data-sec="gst-engine"><span>02</span><span class="tick"></span></a>
+    <a href="#accounting" class="rail-item" data-sec="accounting"><span>03</span><span class="tick"></span></a>
+    <a href="#why-go" class="rail-item" data-sec="why-go"><span>04</span><span class="tick"></span></a>
+    <a href="#download" class="rail-item" data-sec="download"><span>05</span><span class="tick"></span></a>
+  </nav>
+
+  <!-- SECTION 01: HERO -->
+  <section id="hero" class="hero">
+    <!-- Floating Go Gopher Mascot -->
+    <div class="mascot-wrap" title="Click me!">
+      <div class="mascot-bubble show">100% OFFLINE!</div>
+      <img src="assets/logo.png" alt="GoLedgerly Gopher Mascot" />
+    </div>
+
+    <!-- Starburst Badge -->
+    <div class="starburst">
+      <svg viewBox="0 0 100 100">
+        <polygon fill="#EF4444" points="50,2 61,17 79,10 80,29 98,35 88,50 98,65 80,71 79,90 61,83 50,98 39,83 21,90 20,71 2,65 12,50 2,35 20,29 21,10 39,17"/>
+      </svg>
+      <span>FREE<br/>v1.0.0</span>
+    </div>
+
+    <!-- Giant Display Headline -->
+    <h1 id="heroHeadline" class="hero-word font-display">LEDGER</h1>
+
+    <!-- Centerpiece Interactive GST Invoice Preview -->
+    <div id="centerpiece" class="centerpiece-stage">
+      <div class="invoice-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2E8F0;padding-bottom:12px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#047857;letter-spacing:0.06em;text-transform:uppercase;">TAX INVOICE · INT64 PAISE</div>
+            <div id="cardTitle" class="font-mono" style="font-size:15px;font-weight:700;margin-top:2px;">INV-2026-27/00042</div>
+          </div>
+          <span id="cardBadge" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;font-size:11px;font-weight:700;padding:4px 10px;border-radius:9999px;">
+            FINALIZED · WAL
+          </span>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="color:#64748B;text-align:left;border-bottom:1px solid #F1F5F9;">
+              <th style="padding-bottom:6px;">ITEM (ELECTRICALS)</th>
+              <th style="padding-bottom:6px;text-align:right;">QTY</th>
+              <th style="padding-bottom:6px;text-align:right;">GST</th>
+              <th style="padding-bottom:6px;text-align:right;">TOTAL</th>
+            </tr>
+          </thead>
+          <tbody id="cardRows" class="font-mono" style="font-size:12px;">
+            <tr style="border-bottom:1px solid #F8FAFC;">
+              <td style="padding:8px 0;font-family:'Inter',sans-serif;font-weight:600;">MCB 16A Single Pole (1 Box = 12 Pcs)</td>
+              <td style="text-align:right;">2 BOX</td>
+              <td style="text-align:right;">18%</td>
+              <td style="text-align:right;font-weight:700;">₹4,248.00</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 0;font-family:'Inter',sans-serif;font-weight:600;">FR Copper Cable 1.5 sqmm</td>
+              <td style="text-align:right;">5 COIL</td>
+              <td style="text-align:right;">18%</td>
+              <td style="text-align:right;font-weight:700;">₹8,850.00</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:2px solid #0F172A;display:flex;justify-content:space-between;align-items:center;">
+          <div id="cardSub" class="font-mono" style="font-size:11px;color:#64748B;">
+            CGST ₹999.00 + SGST ₹999.00 · Zero Float Drift
+          </div>
+          <div id="cardTotal" class="font-mono" style="font-size:18px;font-weight:800;color:#047857;">
+            ₹13,098.00
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Hero Controls -->
+    <div class="hero-bottom">
+      <p id="heroCopy" style="max-width:340px;font-size:14px;line-height:1.55;color:rgba(255,255,255,0.92);">
+        Offline-first GST billing, multi-unit inventory &amp; double-entry accounting for Indian electrical &amp; hardware wholesalers.
+      </p>
+
+      <div class="mode-switch" role="group" aria-label="Deployment Mode Preview">
+        <button type="button" class="active" data-mode="desktop">DESKTOP</button>
+        <button type="button" data-mode="lan">LAN MODE</button>
+      </div>
+
+      <a href="#download" class="pill-btn">Get GoLedgerly →</a>
+    </div>
+  </section>
+
+  <!-- SECTION 02: WHITE — EXACT PAISE & GST -->
+  <section id="gst-engine" class="sec-white">
+    <div class="container split-grid">
+      <div>
+        <div class="font-display giant-sub">
+          <span class="outline-text">PURE, EXACT</span><br />
+          <span style="color:var(--emerald);">PAISE BILLING.</span>
+        </div>
+        <p style="margin-top:20px;max-width:460px;font-size:15px;line-height:1.65;color:var(--muted);">
+          Zero <code class="font-mono">float64</code> rounding drift. Every rupee is stored as integer <code class="font-mono">int64</code> paise and every GST slab in basis points (<code class="font-mono">1800 = 18%</code>). Supports intra-state CGST+SGST, inter-state IGST, tax-inclusive MRP billing, and instant A4 printouts.
+        </p>
+        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+          <span class="font-mono" style="background:#ECFDF5;color:#047857;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;">5% · 12% · 18% · 28%</span>
+          <span class="font-mono" style="background:#EFF6FF;color:#2563EB;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;">1 BOX = 12 PCS</span>
+          <span class="font-mono" style="background:#FEF3C7;color:#B45309;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;">F2 · F4 · CTRL+ENTER</span>
+        </div>
+      </div>
+
+      <div class="flow-card">
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:var(--emerald);text-transform:uppercase;">
+          DETERMINISTIC GST ENGINE
+        </div>
+        <div style="margin-top:14px;display:grid;gap:10px;" class="font-mono">
+          <div style="display:flex;justify-content:space-between;background:#fff;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <span style="color:#64748B;">Taxable (int64)</span>
+            <strong>1110000 paise</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:#fff;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <span style="color:#64748B;">CGST (900 bps)</span>
+            <strong>99900 paise</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:#fff;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <span style="color:#64748B;">SGST (900 bps)</span>
+            <strong>99900 paise</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:#047857;color:#fff;padding:12px;border-radius:10px;">
+            <span>Grand Total</span>
+            <strong>₹13,098.00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 03: EMERALD — DOUBLE-ENTRY ACCOUNTING FLOW -->
+  <section id="accounting" class="sec-emerald">
+    <div class="container split-grid">
+      <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:22px;padding:26px;">
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#A7F3D0;text-transform:uppercase;">
+          IMMUTABLE DOUBLE-ENTRY LEDGER
+        </div>
+        <div class="font-mono" style="margin-top:16px;display:grid;gap:10px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;background:rgba(6,78,59,0.7);padding:11px 14px;border-radius:10px;">
+            <span>DR · Accounts Receivable</span>
+            <strong>+₹13,098.00</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:rgba(6,78,59,0.7);padding:11px 14px;border-radius:10px;">
+            <span>CR · Sales Account</span>
+            <strong>+₹11,100.00</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:rgba(6,78,59,0.7);padding:11px 14px;border-radius:10px;">
+            <span>CR · Output CGST + SGST</span>
+            <strong>+₹1,998.00</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 4px 0;color:#A7F3D0;font-weight:700;">
+            <span>SQLite Trigger Guard</span>
+            <span>DEBITS == CREDITS ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="font-display giant-sub">
+          <span class="outline-text-white">FROM COUNTER</span><br />
+          <span>TO BALANCE SHEET.</span>
+        </div>
+        <p style="margin-top:20px;font-size:15px;line-height:1.65;color:rgba(255,255,255,0.9);">
+          Every finalized invoice posts balanced journal lines and immutable stock movements in a single SQLite transaction. Cancelled invoices never delete history—they post auditable reversal entries.
+        </p>
+        <div style="margin-top:24px;">
+          <a href="#download" class="pill-btn">Download for Windows</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 04: WHITE — ARCHITECTURE & WHY GOLEDGERLY -->
+  <section id="why-go" class="sec-white">
+    <div class="container">
+      <div class="font-display giant-sub" style="margin-bottom:40px;">
+        <span class="outline-text">PURE GO,</span><br />
+        <span style="color:var(--emerald);">ZERO BLOAT.</span>
+      </div>
+
+      <div class="cards-3" style="margin-top:0;">
+        <div style="border:1px solid #E2E8F0;border-radius:18px;padding:24px;background:#F8FAFC;">
+          <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--emerald);">01 · SINGLE BINARY</div>
+          <h3 style="margin-top:8px;font-size:17px;font-weight:800;">11 MB Native Windows App</h3>
+          <p style="margin-top:8px;font-size:13px;line-height:1.6;color:var(--muted);">
+            Zero Electron, zero Node.js runtime required. Compiled Go server embeds the React UI via <code class="font-mono">//go:embed</code> with a native Windows system tray.
+          </p>
+        </div>
+
+        <div style="border:1px solid #E2E8F0;border-radius:18px;padding:24px;background:#F8FAFC;">
+          <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--emerald);">02 · SAFE DOCUMENTS STORAGE</div>
+          <h3 style="margin-top:8px;font-size:17px;font-weight:800;">Upgrades Never Touch Data</h3>
+          <p style="margin-top:8px;font-size:13px;line-height:1.6;color:var(--muted);">
+            SQLite WAL database and SHA-256 verified <code class="font-mono">VACUUM INTO</code> backups live in <code class="font-mono">Documents\GoLedgerly</code>—safe across upgrades and uninstalls.
+          </p>
+        </div>
+
+        <div style="border:1px solid #E2E8F0;border-radius:18px;padding:24px;background:#F8FAFC;">
+          <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--emerald);">03 · GST &amp; LEDGER REPORTS</div>
+          <h3 style="margin-top:8px;font-size:17px;font-weight:800;">GSTR-1/3B, Party &amp; Stock</h3>
+          <p style="margin-top:8px;font-size:13px;line-height:1.6;color:var(--muted);">
+            Live Dashboard KPIs, HSN-wise GST summaries, chronological Party Ledger Statements with A4 printouts, Stock Valuation, and one-click CSV exports.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 05: EMERALD — DOWNLOAD CARDS -->
+  <section id="download" class="sec-emerald" style="padding-bottom:64px;">
+    <div class="container">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px;">
+        <div>
+          <div class="font-mono" style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#A7F3D0;">
+            WINDOWS 10 &amp; 11 (64-BIT) · GPL-3.0 OPEN SOURCE
+          </div>
+          <h2 class="font-display giant-sub" style="margin-top:8px;">GET GOLEDGERLY</h2>
+        </div>
+        <p style="max-width:360px;font-size:14px;color:rgba(255,255,255,0.9);">
+          Install cleanly with Inno Setup 6, run the standalone portable binary, or deploy on your shop LAN.
+        </p>
+      </div>
+
+      <div class="cards-3">
+        <!-- Card 1: Installer -->
+        <div class="dl-card">
+          <div>
+            <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--emerald);">RECOMMENDED · INNO SETUP 6</div>
+            <h3 style="margin-top:8px;font-size:20px;font-weight:800;">Windows Installer</h3>
+            <p style="margin-top:8px;font-size:13px;line-height:1.55;color:var(--muted);">
+              Includes Start Menu &amp; Desktop shortcuts, Gopher Accountant icon, safe upgrades, and data-preserving uninstall.
+            </p>
+          </div>
+          <div style="margin-top:24px;padding-top:16px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+            <span class="font-mono" style="font-size:20px;font-weight:800;">FREE</span>
+            <a href="https://github.com/jojin1709/goledgerly/releases/download/v1.0.0/GoLedgerly-Setup-1.0.0.exe" class="pill-btn emerald">
+              Setup .EXE
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 2: Portable -->
+        <div class="dl-card">
+          <div>
+            <div class="font-mono" style="font-size:11px;font-weight:700;color:#2563EB;">STANDALONE · ZERO INSTALL</div>
+            <h3 style="margin-top:8px;font-size:20px;font-weight:800;">Portable Executable</h3>
+            <p style="margin-top:8px;font-size:13px;line-height:1.55;color:var(--muted);">
+              Single 11 MB <code class="font-mono">GoLedgerly.exe</code> with embedded React UI, native system tray, and automatic browser launch.
+            </p>
+          </div>
+          <div style="margin-top:24px;padding-top:16px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+            <span class="font-mono" style="font-size:20px;font-weight:800;">11 MB</span>
+            <a href="https://github.com/jojin1709/goledgerly/releases/download/v1.0.0/GoLedgerly.exe" class="pill-btn emerald">
+              Portable .EXE
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 3: Source & LAN -->
+        <div class="dl-card">
+          <div>
+            <div class="font-mono" style="font-size:11px;font-weight:700;color:#D97706;">MULTI-COUNTER · GPL-3.0</div>
+            <h3 style="margin-top:8px;font-size:20px;font-weight:800;">LAN &amp; Source Code</h3>
+            <p style="margin-top:8px;font-size:13px;line-height:1.55;color:var(--muted);">
+              Run with <code class="font-mono">GOLEDGERLY_MODE=lan</code> for multi-counter billing with Argon2id auth, RBAC, and CORS allowlist.
+            </p>
+          </div>
+          <div style="margin-top:24px;padding-top:16px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+            <span class="font-mono" style="font-size:20px;font-weight:800;">OPEN</span>
+            <a href="https://github.com/jojin1709/goledgerly" class="pill-btn emerald">
+              GitHub Repo
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wavy Transition to Cream Footer -->
+  <div class="wave-wrap">
+    <svg viewBox="0 0 1440 70" preserveAspectRatio="none" style="width:100%;height:54px;display:block;">
+      <path fill="#FFFDF7" d="M0,32 C240,72 480,0 720,32 C960,64 1200,10 1440,38 L1440,70 L0,70 Z"></path>
+    </svg>
+  </div>
+
+  <!-- Cream Footer -->
+  <footer class="footer-cream">
+    <div class="container">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:24px;">
+        <div>
+          <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--emerald);letter-spacing:0.08em;">
+            GOLEDGERLY · MADE IN INDIA 🇮🇳
+          </div>
+          <h2 class="font-display" style="font-size:clamp(2.8rem,6vw,4.5rem);color:var(--emerald);margin-top:6px;">
+            BUILT TO THE PAISE.
+          </h2>
+          <p style="margin-top:8px;max-width:440px;font-size:13px;color:var(--muted);">
+            Dependable offline-first GST billing, multi-unit stock, and double-entry accounting by <strong>JOJIN JOHN</strong>.
+          </p>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+          <a href="https://github.com/sponsors/jojin1709" class="pill-btn" style="border:1px solid #E2E8F0;">❤️ Sponsor on GitHub</a>
+          <a href="https://github.com/jojin1709/goledgerly/releases/latest" class="pill-btn emerald">Download v1.0.0</a>
+        </div>
+      </div>
+
+      <div class="footer-cols">
+        <div>
+          <h4>Explore</h4>
+          <a href="#hero">Overview</a>
+          <a href="#gst-engine">Integer GST Engine</a>
+          <a href="#accounting">Double-Entry Ledger</a>
+          <a href="#why-go">Architecture</a>
+        </div>
+        <div>
+          <h4>Download</h4>
+          <a href="https://github.com/jojin1709/goledgerly/releases/download/v1.0.0/GoLedgerly-Setup-1.0.0.exe">Windows Installer (.exe)</a>
+          <a href="https://github.com/jojin1709/goledgerly/releases/download/v1.0.0/GoLedgerly.exe">Portable Binary (.exe)</a>
+          <a href="https://github.com/jojin1709/goledgerly/blob/main/CHANGELOG.md">Changelog</a>
+        </div>
+        <div>
+          <h4>Documentation</h4>
+          <a href="https://github.com/jojin1709/goledgerly/blob/main/README.md">Setup &amp; LAN Guide</a>
+          <a href="https://github.com/jojin1709/goledgerly/blob/main/web-ui/API_CONTRACT.md">REST API Contract</a>
+          <a href="https://github.com/jojin1709/goledgerly/blob/main/SECURITY.md">Security Policy</a>
+          <a href="https://github.com/jojin1709/goledgerly/blob/main/LICENSE">GPL-3.0 License</a>
+        </div>
+        <div>
+          <h4>Developer</h4>
+          <a href="https://github.com/jojin1709">JOJIN JOHN (GitHub)</a>
+          <a href="https://www.linkedin.com/in/jojin-john/">LinkedIn</a>
+          <a href="https://buymeacoffee.com/jojin1709">Buy Me a Coffee</a>
+          <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a>
+        </div>
+      </div>
+
+      <div style="margin-top:32px;padding-top:20px;border-top:1px solid #E2E8F0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);">
+        <span>© 2026 JOJIN JOHN · GoLedgerly — Licensed under GNU GPL-3.0</span>
+        <span class="font-mono">GO 1.22+ · SQLITE WAL · REACT + TYPESCRIPT</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Navbar background on scroll + right-rail active section
+    const topnav = document.getElementById('topnav');
+    const railItems = document.querySelectorAll('.rail-item');
+    const sections = ['hero', 'gst-engine', 'accounting', 'why-go', 'download'].map((id) => document.getElementById(id));
+
+    window.addEventListener('scroll', () => {
+      topnav.classList.toggle('scrolled', window.scrollY > 40);
+
+      let current = 'hero';
+      const mid = window.scrollY + window.innerHeight * 0.4;
+      for (const sec of sections) {
+        if (sec && sec.offsetTop <= mid) current = sec.id;
+      }
+      railItems.forEach((el) => {
+        el.classList.toggle('active', el.getAttribute('data-sec') === current);
+      });
+    }, { passive: true });
+
+    // Hero Mode Switcher (DESKTOP vs LAN MODE) like BOTTLE / CAN in reference video
+    const headline = document.getElementById('heroHeadline');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardBadge = document.getElementById('cardBadge');
+    const cardSub = document.getElementById('cardSub');
+    const heroCopy = document.getElementById('heroCopy');
+    const modeButtons = document.querySelectorAll('.mode-switch button');
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modeButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.getAttribute('data-mode');
+        if (mode === 'lan') {
+          headline.textContent = 'BILLING';
+          cardTitle.textContent = 'COUNTER-02 · 192.168.1.10';
+          cardBadge.textContent = 'LAN RBAC · ARGON2ID';
+          cardSub.textContent = 'Central SQLite Authority · Explicit CORS Allowlist';
+          heroCopy.textContent = 'Run multiple billing counters over your shop LAN. The Go server acts as the central SQLite authority with Argon2id auth & role-based permissions.';
+        } else {
+          headline.textContent = 'LEDGER';
+          cardTitle.textContent = 'INV-2026-27/00042';
+          cardBadge.textContent = 'FINALIZED · WAL';
+          cardSub.textContent = 'CGST ₹999.00 + SGST ₹999.00 · Zero Float Drift';
+          heroCopy.textContent = 'Offline-first GST billing, multi-unit inventory & double-entry accounting for Indian electrical & hardware wholesalers.';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -9,6 +9,7 @@
 <p align="center"><em>A native Windows desktop &amp; LAN-ready accounting application for Indian electrical and hardware wholesalers, built in pure Go, SQLite &amp; React.</em></p>
 
 <p align="center">
+  <a href="https://jojin1709.github.io/goledgerly/"><img src="https://img.shields.io/badge/Website-jojin1709.github.io%2Fgoledgerly-047857?style=flat-square" alt="Website"></a>
   <a href="https://github.com/jojin1709/goledgerly/releases/latest"><img src="https://img.shields.io/github/v/release/jojin1709/goledgerly?style=flat-square&color=047857" alt="Latest Release"></a>
   <a href="https://github.com/jojin1709/goledgerly/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/jojin1709/goledgerly/release.yml?branch=main&style=flat-square&label=build" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-047857?style=flat-square" alt="License: GPL-3.0"></a>
@@ -22,6 +23,7 @@
 <p align="center">Single-Binary Go + Embedded React · Zero Electron Overhead · Integer Paise GST Engine · Local SQLite WAL</p>
 
 <p align="center">
+  <a href="https://jojin1709.github.io/goledgerly/">Website</a> ·
   <a href="https://github.com/jojin1709/goledgerly/releases/latest">Download</a> ·
   <a href="web-ui/API_CONTRACT.md">API Contract</a> ·
   <a href="web-ui/API_GAPS.md">API Gaps</a> ·
