@@ -3,9 +3,8 @@ dist/
 backend/internal/server/ui_dist/*
 !backend/internal/server/ui_dist/.gitkeep
 
-# Generated Windows resources & synced tray icon
+# Generated Windows .syso resources
 backend/cmd/server/*.syso
-backend/cmd/server/goledgerly.ico
 
 # Local SQLite database, backups & logs
 data/

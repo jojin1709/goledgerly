@@ -7,32 +7,61 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	_ "image/jpeg"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 )
 
-var (
-	emerald = color.NRGBA{R: 4, G: 120, B: 87, A: 255}     // #047857
-	white   = color.NRGBA{R: 255, G: 255, B: 255, A: 255} // #FFFFFF
-	mint    = color.NRGBA{R: 209, G: 250, B: 229, A: 255} // #D1FAE5
-)
-
 func main() {
+	srcPath := flag.String("src", "", "optional source PNG/JPG image to convert into multi-res ICO")
 	outPath := flag.String("out", filepath.Join("assets", "goledgerly.ico"), "output .ico path")
+	logoOut := flag.String("logo-png", "", "optional 256x256 PNG output path")
 	flag.Parse()
+
+	if *srcPath == "" {
+		fmt.Fprintln(os.Stderr, "usage: genicon -src <image.jpg|png> -out <goledgerly.ico> [-logo-png <logo.png>]")
+		os.Exit(1)
+	}
+
+	f, err := os.Open(*srcPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "open source image: %v\n", err)
+		os.Exit(1)
+	}
+	srcImg, _, err := image.Decode(f)
+	_ = f.Close()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "decode source image: %v\n", err)
+		os.Exit(1)
+	}
+
+	// Crop tightly to the emerald squircle and apply a clean rounded-square alpha mask.
+	cropped := cropEmeraldSquircle(srcImg)
 
 	sizes := []int{16, 32, 48, 256}
 	pngFrames := make([][]byte, 0, len(sizes))
 
 	for _, sz := range sizes {
-		img := renderIcon(sz)
+		resized := resizeBilinear(cropped, sz, sz)
 		var buf bytes.Buffer
-		if err := png.Encode(&buf, img); err != nil {
+		if err := png.Encode(&buf, resized); err != nil {
 			fmt.Fprintf(os.Stderr, "encode %dx%d png: %v\n", sz, sz, err)
 			os.Exit(1)
 		}
 		pngFrames = append(pngFrames, buf.Bytes())
+
+		if sz == 256 && *logoOut != "" {
+			if err := os.MkdirAll(filepath.Dir(*logoOut), 0o755); err != nil {
+				fmt.Fprintf(os.Stderr, "mkdir logo-png: %v\n", err)
+				os.Exit(1)
+			}
+			if err := os.WriteFile(*logoOut, buf.Bytes(), 0o644); err != nil {
+				fmt.Fprintf(os.Stderr, "write logo-png: %v\n", err)
+				os.Exit(1)
+			}
+		}
 	}
 
 	if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
@@ -41,7 +70,6 @@ func main() {
 	}
 
 	var ico bytes.Buffer
-	// ICONDIR header: reserved=0, type=1 (ICO), count=len(sizes)
 	_ = binary.Write(&ico, binary.LittleEndian, uint16(0))
 	_ = binary.Write(&ico, binary.LittleEndian, uint16(1))
 	_ = binary.Write(&ico, binary.LittleEndian, uint16(len(sizes)))
@@ -50,17 +78,17 @@ func main() {
 	for i, sz := range sizes {
 		dim := uint8(sz)
 		if sz >= 256 {
-			dim = 0 // 0 means 256 in ICO format
+			dim = 0
 		}
 		frameLen := uint32(len(pngFrames[i]))
-		ico.WriteByte(dim)                                           // bWidth
-		ico.WriteByte(dim)                                           // bHeight
-		ico.WriteByte(0)                                             // bColorCount
-		ico.WriteByte(0)                                             // bReserved
-		_ = binary.Write(&ico, binary.LittleEndian, uint16(1))       // wPlanes
-		_ = binary.Write(&ico, binary.LittleEndian, uint16(32))      // wBitCount
-		_ = binary.Write(&ico, binary.LittleEndian, frameLen)        // dwBytesInRes
-		_ = binary.Write(&ico, binary.LittleEndian, offset)          // dwImageOffset
+		ico.WriteByte(dim)
+		ico.WriteByte(dim)
+		ico.WriteByte(0)
+		ico.WriteByte(0)
+		_ = binary.Write(&ico, binary.LittleEndian, uint16(1))
+		_ = binary.Write(&ico, binary.LittleEndian, uint16(32))
+		_ = binary.Write(&ico, binary.LittleEndian, frameLen)
+		_ = binary.Write(&ico, binary.LittleEndian, offset)
 		offset += frameLen
 	}
 	for _, frame := range pngFrames {
@@ -74,82 +102,87 @@ func main() {
 	fmt.Printf("Generated %s (%d bytes, resolutions: 16, 32, 48, 256)\n", *outPath, ico.Len())
 }
 
-func renderIcon(size int) *image.NRGBA {
-	img := image.NewNRGBA(image.Rect(0, 0, size, size))
-	f := float64(size)
-	radius := f * 0.18
+func isEmeraldSquirclePixel(c color.NRGBA) bool {
+	// Match the deep emerald squircle body while ignoring white/gray drop-shadow margins.
+	return int(c.G) > int(c.R)+20 && int(c.G) > int(c.B)+5 && c.G > 50
+}
 
-	// 1. Rounded square emerald background (#047857)
-	for y := 0; y < size; y++ {
-		for x := 0; x < size; x++ {
-			if insideRoundedRect(float64(x)+0.5, float64(y)+0.5, 0, 0, f, f, radius) {
-				img.SetNRGBA(x, y, emerald)
-			}
+func cropEmeraldSquircle(src image.Image) *image.NRGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	nrgba := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			nrgba.Set(x, y, color.NRGBAModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)))
 		}
 	}
 
-	// 2. White ledger document frame
-	padX := f * 0.22
-	padY := f * 0.16
-	docW := f - 2*padX
-	docH := f - 2*padY
-	stroke := maxF(1.5, f*0.075)
-	fillRoundedRect(img, padX, padY, docW, docH, f*0.06, white)
-
-	// Cut out inner emerald ledger area so the document looks like a crisp framed ledger
-	inPad := stroke
-	fillRoundedRect(img, padX+inPad, padY+inPad, docW-2*inPad, docH-2*inPad, f*0.03, emerald)
-
-	// 3. Geometric Rupee (₹) + ledger bar in white inside the document
-	lx := padX + docW*0.24
-	rx := padX + docW*0.76
-	topY := padY + docH*0.26
-	midY := padY + docH*0.42
-	barH := maxF(1.2, f*0.065)
-
-	// Top bar of ₹
-	fillRect(img, lx, topY, rx-lx, barH, white)
-	// Middle bar of ₹
-	fillRect(img, lx, midY, rx-lx, barH, white)
-	// Vertical stem + curve/diagonal of ₹
-	cx := lx + (rx-lx)*0.36
-	fillRect(img, cx, topY, barH, midY-topY+barH, white)
-	// Right curve arc of ₹
-	arcX := lx + (rx-lx)*0.52
-	fillRect(img, arcX, topY, barH, midY-topY+barH, white)
-	// Diagonal leg of ₹ down-right
-	legTop := midY + barH*0.8
-	legBot := padY + docH*0.78
-	steps := int(legBot-legTop)*2 + 4
-	for i := 0; i <= steps; i++ {
-		t := float64(i) / float64(steps)
-		px := lx + (rx-lx)*0.15 + t*((rx-lx)*0.55)
-		py := legTop + t*(legBot-legTop)
-		fillRect(img, px, py, barH*1.1, barH*1.1, white)
+	minX, minY, maxX, maxY := w, h, -1, -1
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if isEmeraldSquirclePixel(nrgba.NRGBAAt(x, y)) {
+				if x < minX {
+					minX = x
+				}
+				if y < minY {
+					minY = y
+				}
+				if x > maxX {
+					maxX = x
+				}
+				if y > maxY {
+					maxY = y
+				}
+			}
+		}
+	}
+	if maxX <= minX || maxY <= minY {
+		return nrgba
 	}
 
-	// Subtle ledger footer line
-	fillRect(img, lx, padY+docH*0.83, rx-lx, maxF(1.0, barH*0.65), mint)
-	return img
+	// Inset by 2px to trim any 1-2px anti-aliased white border around the squircle.
+	if maxX-minX > 10 && maxY-minY > 10 {
+		minX += 2
+		minY += 2
+		maxX -= 2
+		maxY -= 2
+	}
+
+	cw, ch := maxX-minX+1, maxY-minY+1
+	side := cw
+	if ch > side {
+		side = ch
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, side, side))
+	radius := float64(side) * 0.21
+	for y := 0; y < side; y++ {
+		sy := minY + (y*ch)/side
+		for x := 0; x < side; x++ {
+			sx := minX + (x*cw)/side
+			if insideRoundedRect(float64(x)+0.5, float64(y)+0.5, float64(side), radius) {
+				out.SetNRGBA(x, y, nrgba.NRGBAAt(sx, sy))
+			}
+		}
+	}
+	return out
 }
 
-func insideRoundedRect(px, py, x, y, w, h, r float64) bool {
-	if px < x || px > x+w || py < y || py > y+h {
+func insideRoundedRect(px, py, side, r float64) bool {
+	if px < 0 || px > side || py < 0 || py > side {
 		return false
 	}
-	cx := px
-	cy := py
-	if px < x+r {
-		cx = x + r
-	} else if px > x+w-r {
-		cx = x + w - r
+	var cx, cy float64
+	if px < r {
+		cx = r
+	} else if px > side-r {
+		cx = side - r
 	} else {
 		return true
 	}
-	if py < y+r {
-		cy = y + r
-	} else if py > y+h-r {
-		cy = y + h - r
+	if py < r {
+		cy = r
+	} else if py > side-r {
+		cy = side - r
 	} else {
 		return true
 	}
@@ -158,33 +191,67 @@ func insideRoundedRect(px, py, x, y, w, h, r float64) bool {
 	return dx*dx+dy*dy <= r*r
 }
 
-func fillRoundedRect(img *image.NRGBA, x, y, w, h, r float64, c color.NRGBA) {
-	b := img.Bounds()
-	for py := b.Min.Y; py < b.Max.Y; py++ {
-		for px := b.Min.X; px < b.Max.X; px++ {
-			if insideRoundedRect(float64(px)+0.5, float64(py)+0.5, x, y, w, h, r) {
-				img.SetNRGBA(px, py, c)
+func resizeBilinear(src *image.NRGBA, dstW, dstH int) *image.NRGBA {
+	sb := src.Bounds()
+	sw, sh := sb.Dx(), sb.Dy()
+	dst := image.NewNRGBA(image.Rect(0, 0, dstW, dstH))
+
+	// Box-average super-sampling when downscaling for crisp small icons (16x16, 32x32).
+	scaleX := float64(sw) / float64(dstW)
+	scaleY := float64(sh) / float64(dstH)
+
+	for dy := 0; dy < dstH; dy++ {
+		y0 := int(math.Floor(float64(dy) * scaleY))
+		y1 := int(math.Ceil(float64(dy+1) * scaleY))
+		if y1 <= y0 {
+			y1 = y0 + 1
+		}
+		if y1 > sh {
+			y1 = sh
+		}
+		for dx := 0; dx < dstW; dx++ {
+			x0 := int(math.Floor(float64(dx) * scaleX))
+			x1 := int(math.Ceil(float64(dx+1) * scaleX))
+			if x1 <= x0 {
+				x1 = x0 + 1
 			}
+			if x1 > sw {
+				x1 = sw
+			}
+
+			var sumR, sumG, sumB, sumA float64
+			var count float64
+			for sy := y0; sy < y1; sy++ {
+				for sx := x0; sx < x1; sx++ {
+					c := src.NRGBAAt(sx, sy)
+					a := float64(c.A) / 255.0
+					sumR += float64(c.R) * a
+					sumG += float64(c.G) * a
+					sumB += float64(c.B) * a
+					sumA += float64(c.A)
+					count++
+				}
+			}
+			if count == 0 || sumA == 0 {
+				continue
+			}
+			avgA := sumA / count
+			alphaNorm := avgA / 255.0
+			r := clampByte(sumR / count / alphaNorm)
+			g := clampByte(sumG / count / alphaNorm)
+			b := clampByte(sumB / count / alphaNorm)
+			dst.SetNRGBA(dx, dy, color.NRGBA{R: r, G: g, B: b, A: clampByte(avgA)})
 		}
 	}
+	return dst
 }
 
-func fillRect(img *image.NRGBA, x, y, w, h float64, c color.NRGBA) {
-	b := img.Bounds()
-	for py := b.Min.Y; py < b.Max.Y; py++ {
-		for px := b.Min.X; px < b.Max.X; px++ {
-			fx := float64(px) + 0.5
-			fy := float64(py) + 0.5
-			if fx >= x && fx <= x+w && fy >= y && fy <= y+h {
-				img.SetNRGBA(px, py, c)
-			}
-		}
+func clampByte(v float64) uint8 {
+	if v <= 0 {
+		return 0
 	}
-}
-
-func maxF(a, b float64) float64 {
-	if a > b {
-		return a
+	if v >= 255 {
+		return 255
 	}
-	return b
+	return uint8(math.Round(v))
 }
