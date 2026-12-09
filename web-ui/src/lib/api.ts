@@ -18,9 +18,12 @@ import type {
   PartyDetail,
   PartyStatementReport,
   PartyWithBalance,
+  ApplyUpdateResponse,
   PaymentDetail,
   StockSummaryReport,
+  SystemInfo,
   UpdateCompanyRequest,
+  UpdateInfo,
   UpdateItemRequest,
   UpdatePartyRequest,
   User,
@@ -197,4 +200,12 @@ export const api = {
 
   listBackups: () => request<{ items: BackupRecord[] }>('/backups'),
   createBackup: () => request<BackupRecord>('/backups', { method: 'POST' }),
+
+  getSystemInfo: () => request<SystemInfo>('/system/info'),
+  checkUpdate: () => request<UpdateInfo>('/system/update/check'),
+  applyUpdate: (download_url: string, asset_name: string) =>
+    request<ApplyUpdateResponse>('/system/update/apply', {
+      method: 'POST',
+      body: JSON.stringify({ download_url, asset_name }),
+    }),
 };

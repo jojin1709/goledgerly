@@ -94,6 +94,13 @@ func main() {
 	backupMgr := backup.NewManager(conn, cfg.DBPath, cfg.BackupDir, cfg.BackupRetentionCount, logger)
 	backupMgr.StartScheduler(ctx, cfg.BackupInterval)
 
+	var shutdownMgr *shutdownManager
+	cfg.OnShutdown = func(reason string) {
+		if shutdownMgr != nil {
+			_ = shutdownMgr.Shutdown(reason)
+		}
+	}
+
 	rootHandler, _, err := server.BuildRouterWithBackup(ctx, conn, cfg, backupMgr, logger)
 	if err != nil {
 		stop()
@@ -120,7 +127,7 @@ func main() {
 		IdleTimeout:  cfg.IdleTimeout,
 	}
 
-	shutdownMgr := newShutdownManager(
+	shutdownMgr = newShutdownManager(
 		logger,
 		stop,
 		srv,

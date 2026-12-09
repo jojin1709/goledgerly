@@ -482,3 +482,40 @@ export interface BackupRecord {
   error_message?: string;
   created_at: string;
 }
+
+export interface SystemInfo {
+  app: string;
+  version: string;
+  go_version: string;
+  mode: string;
+  data_dir: string;
+  db_path: string;
+  backup_dir: string;
+  log_dir: string;
+  developer: string;
+  license: string;
+  repo_url: string;
+  linkedin_url: string;
+  website_url: string;
+  sponsor_url: string;
+  support_email: string;
+}
+
+export interface UpdateInfo {
+  current_version: string;
+  latest_version: string;
+  update_available: boolean;
+  release_name: string;
+  release_notes: string;
+  published_at: string;
+  asset_name?: string;
+  asset_size_bytes?: number;
+  download_url?: string;
+  html_url: string;
+}
+
+export interface ApplyUpdateResponse {
+  status: string;
+  installer_path: string;
+  message: string;
+}

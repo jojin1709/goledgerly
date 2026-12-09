@@ -1,15 +1,106 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Save, Loader2, Database, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Save,
+  Loader2,
+  Database,
+  CheckCircle2,
+  AlertCircle,
+  Sun,
+  Moon,
+  Monitor,
+  FolderOpen,
+  Download,
+  RefreshCw,
+  ShieldCheck,
+  FileText,
+  Lock,
+  ExternalLink,
+  Heart,
+  User,
+} from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { GST_STATES, isValidGSTINFormat } from '../lib/states';
+import { getThemeMode, setThemeMode, type ThemeMode } from '../lib/theme';
 import { useAppContext } from '../features/auth/AuthContext';
 import { useToast } from '../components/Toast';
 import { ErrorBanner, LoadingState } from '../components/Feedback';
-import type { BackupRecord, PurchaseAccountingPolicy, UpdateCompanyRequest } from '../types/api';
+import type {
+  BackupRecord,
+  PurchaseAccountingPolicy,
+  SystemInfo,
+  UpdateCompanyRequest,
+  UpdateInfo,
+} from '../types/api';
+
+type SettingsTab = 'company' | 'appearance' | 'updates' | 'legal';
 
 export const CompanySettingsPage: React.FC = () => {
   const { company, refreshCompany } = useAppContext();
   const { notify } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as SettingsTab) || 'company';
+  const [activeTab, setActiveTab] = useState<SettingsTab>(
+    ['company', 'appearance', 'updates', 'legal'].includes(initialTab) ? initialTab : 'company',
+  );
+
+  useEffect(() => {
+    const t = searchParams.get('tab') as SettingsTab | null;
+    if (t && ['company', 'appearance', 'updates', 'legal'].includes(t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
+
+  const switchTab = (tab: SettingsTab) => {
+    setActiveTab(tab);
+    setSearchParams(tab === 'company' ? {} : { tab });
+  };
+
+  const [theme, setTheme] = useState<ThemeMode>(() => getThemeMode());
+  const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [applyingUpdate, setApplyingUpdate] = useState(false);
+  const [updateError, setUpdateError] = useState('');
+
+  useEffect(() => {
+    api.getSystemInfo().then(setSysInfo).catch(() => {});
+  }, []);
+
+  const handleThemeChange = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    setTheme(mode);
+    notify('success', `Theme set to ${mode}`);
+  };
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateError('');
+    try {
+      const info = await api.checkUpdate();
+      setUpdateInfo(info);
+      if (!info.update_available) {
+        notify('success', `GoLedgerly v${info.current_version} is up to date.`);
+      }
+    } catch (err) {
+      setUpdateError(err instanceof ApiError ? err.message : 'Unable to reach GitHub Releases. Check your internet connection.');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleApplyUpdate = async () => {
+    if (!updateInfo?.download_url || !updateInfo.asset_name) return;
+    setApplyingUpdate(true);
+    setUpdateError('');
+    try {
+      const res = await api.applyUpdate(updateInfo.download_url, updateInfo.asset_name);
+      notify('success', res.message);
+    } catch (err) {
+      setUpdateError(err instanceof ApiError ? err.message : 'Failed to install update');
+      setApplyingUpdate(false);
+    }
+  };
 
   const [form, setForm] = useState<UpdateCompanyRequest>({
     name: '',
@@ -132,14 +223,48 @@ export const CompanySettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-[#0F172A]">Company & GST Settings</h1>
-        <p className="text-xs text-[#64748B]">
-          Configure business identity, GST state, invoice numbering prefix, bank/UPI footer, and accounting policy.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-[#0F172A]">Settings &amp; About</h1>
+          <p className="text-xs text-[#64748B]">
+            Company &amp; GST configuration, dark mode, data storage paths, auto-updates, and legal policies.
+          </p>
+        </div>
+        {sysInfo && (
+          <span className="font-mono-tabular rounded border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs text-[#64748B]">
+            v{sysInfo.version} · {sysInfo.license}
+          </span>
+        )}
       </div>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
+      {/* Settings Navigation Tabs */}
+      <div className="flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-2">
+        {(
+          [
+            { id: 'company', label: 'Company, GST & Backups' },
+            { id: 'appearance', label: 'Appearance & Storage' },
+            { id: 'updates', label: 'App Updates' },
+            { id: 'legal', label: 'Terms, Policies & Developer' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => switchTab(tab.id)}
+            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'bg-[#047857] text-white'
+                : 'bg-white text-[#64748B] border border-[#E2E8F0] hover:bg-slate-50 hover:text-[#0F172A]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'company' && (
+        <>
+          {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
       <form
         onSubmit={handleSubmit}
@@ -407,6 +532,255 @@ export const CompanySettingsPage: React.FC = () => {
           )}
         </div>
       </div>
+        </>
+      )}
+
+      {activeTab === 'appearance' && (
+        <div className="space-y-5">
+          {/* Theme / Dark Mode */}
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-sm">
+            <h2 className="text-base font-semibold text-[#0F172A]">Appearance &amp; Theme</h2>
+            <p className="mt-0.5 text-xs text-[#64748B]">
+              Choose Light Mode, Dark Mode, or follow your Windows system theme. Printable GST invoices always render cleanly on white paper.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(
+                [
+                  { id: 'light', label: 'Light Mode', desc: 'Crisp high-contrast ledger', icon: Sun },
+                  { id: 'dark', label: 'Dark Mode', desc: 'Low-glare night billing', icon: Moon },
+                  { id: 'system', label: 'System Default', desc: 'Match Windows theme', icon: Monitor },
+                ] as const
+              ).map((opt) => {
+                const Icon = opt.icon;
+                const selected = theme === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleThemeChange(opt.id)}
+                    className={`flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors ${
+                      selected
+                        ? 'border-[#047857] bg-emerald-50'
+                        : 'border-[#E2E8F0] bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className={`mt-0.5 h-4 w-4 ${selected ? 'text-[#047857]' : 'text-[#64748B]'}`} />
+                    <div>
+                      <p className="text-sm font-medium text-[#0F172A]">{opt.label}</p>
+                      <p className="text-xs text-[#64748B]">{opt.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Data Paths & Permissions */}
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <FolderOpen className="h-4 w-4 text-[#047857]" />
+              <h2 className="text-base font-semibold text-[#0F172A]">Data Storage &amp; Permissions</h2>
+            </div>
+            <p className="mt-1 text-xs text-[#64748B]">
+              Your accounting ledger is stored strictly on your local disk inside your Documents folder and is preserved across upgrades and uninstalls.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {[
+                { label: 'Accounting Data Root', value: sysInfo?.data_dir || '%USERPROFILE%\\Documents\\GoLedgerly' },
+                { label: 'SQLite Database (WAL)', value: sysInfo?.db_path || '%USERPROFILE%\\Documents\\GoLedgerly\\data\\goledgerly.db' },
+                { label: 'Automated Backups Folder', value: sysInfo?.backup_dir || '%USERPROFILE%\\Documents\\GoLedgerly\\backups' },
+                { label: 'Application Logs Folder', value: sysInfo?.log_dir || '%USERPROFILE%\\Documents\\GoLedgerly\\logs' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">{item.label}</p>
+                  <p className="font-mono-tabular mt-1 break-all text-xs text-[#0F172A]">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
+              <strong className="text-[#0F172A]">Offline-First Permission Scope:</strong> GoLedgerly only reads/writes to your local data directory, binds to <code className="font-mono-tabular">127.0.0.1</code> in local mode, and never sends telemetry. Outbound network access is only used when you explicitly click &ldquo;Check for Updates&rdquo;.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'updates' && (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#0F172A]">Software Updates (GitHub Releases)</h2>
+              <p className="text-xs text-[#64748B]">
+                Current version: <span className="font-mono-tabular font-medium text-[#0F172A]">v{sysInfo?.version ?? '1.1.0'}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={checkingUpdate || applyingUpdate}
+              onClick={() => void handleCheckUpdate()}
+              className="inline-flex items-center gap-2 rounded-md bg-[#047857] px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {checkingUpdate ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Check for Updates
+            </button>
+          </div>
+
+          {updateError && (
+            <div className="mt-4">
+              <ErrorBanner message={updateError} onDismiss={() => setUpdateError('')} />
+            </div>
+          )}
+
+          {updateInfo && (
+            <div className="mt-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {updateInfo.update_available
+                      ? `Update Available: v${updateInfo.latest_version}`
+                      : `You are up to date (v${updateInfo.current_version})`}
+                  </p>
+                  {updateInfo.release_name && (
+                    <p className="text-xs text-[#64748B]">{updateInfo.release_name}</p>
+                  )}
+                </div>
+                {updateInfo.update_available && updateInfo.download_url && (
+                  <button
+                    type="button"
+                    disabled={applyingUpdate}
+                    onClick={() => void handleApplyUpdate()}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#2563EB] px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {applyingUpdate ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                    Download &amp; Install v{updateInfo.latest_version}
+                  </button>
+                )}
+              </div>
+
+              {updateInfo.release_notes && (
+                <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-[#E2E8F0] bg-white p-3 text-xs text-[#64748B]">
+                  {updateInfo.release_notes}
+                </pre>
+              )}
+
+              {updateInfo.html_url && (
+                <div className="mt-3">
+                  <a
+                    href={updateInfo.html_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
+                  >
+                    View release on GitHub <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!updateInfo && !checkingUpdate && (
+            <p className="mt-4 text-xs text-[#64748B]">
+              Click &ldquo;Check for Updates&rdquo; to query the official GoLedgerly GitHub Releases feed. Your accounting data in Documents\GoLedgerly is never overwritten during an update.
+            </p>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'legal' && (
+        <div className="space-y-5">
+          {/* Developer & Connect */}
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <User className="h-4 w-4 text-[#047857]" />
+              <h2 className="text-base font-semibold text-[#0F172A]">Developer &amp; Connect</h2>
+            </div>
+            <p className="mt-1 text-xs text-[#64748B]">
+              Built in India by <strong className="text-[#0F172A]">{sysInfo?.developer ?? 'JOJIN JOHN'}</strong> — GoLedgerly is free, offline-first software licensed under {sysInfo?.license ?? 'GNU GPL-3.0'}.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <a
+                href={sysInfo?.linkedin_url ?? 'https://www.linkedin.com/in/jojin-john/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB]"
+              >
+                LinkedIn <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={sysInfo?.repo_url ?? 'https://github.com/jojin1709/goledgerly'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-[#047857] hover:text-[#047857]"
+              >
+                GitHub Repository <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={sysInfo?.website_url ?? 'https://jojin1709.github.io/goledgerly/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-[#047857] hover:text-[#047857]"
+              >
+                Official Website <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={sysInfo?.sponsor_url ?? 'https://github.com/sponsors/jojin1709'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-pink-200 bg-pink-50 px-3 py-1.5 text-xs font-medium text-pink-700 hover:bg-pink-100"
+              >
+                <Heart className="h-3 w-3" /> Sponsor on GitHub
+              </a>
+              <a
+                href={`mailto:${sysInfo?.support_email ?? 'jojinn1709@gmail.com'}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-[#047857]"
+              >
+                {sysInfo?.support_email ?? 'jojinn1709@gmail.com'}
+              </a>
+            </div>
+          </div>
+
+          {/* Terms, Privacy, Security */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                <FileText className="h-4 w-4 text-[#047857]" />
+                Terms &amp; Conditions
+              </div>
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[#64748B]">
+                <li>Licensed under GNU General Public License v3.0 (GPL-3.0).</li>
+                <li>Provided &ldquo;AS IS&rdquo; without warranty of any kind.</li>
+                <li>GoLedgerly calculates GST summaries from recorded invoices, but you remain responsible for verifying statutory GSTR-1 / GSTR-3B filings with your CA or GST Portal.</li>
+                <li>You retain 100% ownership of all SQLite ledger files and backups.</li>
+              </ul>
+            </div>
+
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                <Lock className="h-4 w-4 text-[#047857]" />
+                Privacy Policy
+              </div>
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[#64748B]">
+                <li>100% offline-first: zero telemetry, zero analytics, and zero cloud tracking.</li>
+                <li>All invoices, party GSTINs, stock, and ledgers stay on your local disk.</li>
+                <li>No account or sign-up is required with GoLedgerly Solutions.</li>
+                <li>Network calls only occur to GitHub Releases if you manually click &ldquo;Check for Updates&rdquo;.</li>
+              </ul>
+            </div>
+
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                <ShieldCheck className="h-4 w-4 text-[#047857]" />
+                Security Policy
+              </div>
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[#64748B]">
+                <li>LAN mode enforces Argon2id password hashing, RBAC roles, and explicit CORS origin allowlists.</li>
+                <li>SQLite runs in WAL mode with foreign keys and online <code className="font-mono-tabular">VACUUM INTO</code> backups verified via SHA-256 and <code className="font-mono-tabular">integrity_check</code>.</li>
+                <li>Auto-updater only downloads executables from official <code className="font-mono-tabular">jojin1709/goledgerly</code> GitHub Release hosts.</li>
+                <li>Report security issues privately to <span className="font-medium text-[#0F172A]">jojinn1709@gmail.com</span>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

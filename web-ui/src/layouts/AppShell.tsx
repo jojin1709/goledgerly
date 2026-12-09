@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
@@ -15,9 +15,12 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useAppContext } from '../features/auth/AuthContext';
 import { currentFinancialYear } from '../lib/states';
+import { getThemeMode, resolveEffectiveTheme, setThemeMode } from '../lib/theme';
 
 interface AppShellProps {
   onOpenCommandBar: () => void;
@@ -31,7 +34,7 @@ const NAV_ITEMS = [
   { to: '/items', label: 'Items & Stock', icon: Package, end: false },
   { to: '/payments', label: 'Payments & Receipts', icon: IndianRupee, end: false },
   { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
-  { to: '/settings', label: 'Company & GST Settings', icon: Settings, end: false },
+  { to: '/settings', label: 'Settings & About', icon: Settings, end: false },
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({ onOpenCommandBar }) => {
@@ -43,6 +46,16 @@ export const AppShell: React.FC<AppShellProps> = ({ onOpenCommandBar }) => {
     logout,
     openLoginModal,
   } = useAppContext();
+
+  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(() =>
+    resolveEffectiveTheme(getThemeMode()),
+  );
+
+  const toggleTheme = () => {
+    const next = effectiveTheme === 'dark' ? 'light' : 'dark';
+    setThemeMode(next);
+    setEffectiveTheme(next);
+  };
 
   const fyLabel = company ? currentFinancialYear(company.fy_start_month) : 'FY Unavailable';
 
@@ -133,11 +146,26 @@ export const AppShell: React.FC<AppShellProps> = ({ onOpenCommandBar }) => {
                 </>
               )}
             </div>
-            {health?.mode && (
-              <span className="font-mono-tabular rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-[#64748B]">
-                {health.mode}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={effectiveTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle color theme"
+                className="rounded p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A]"
+              >
+                {effectiveTheme === 'dark' ? (
+                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5" />
+                )}
+              </button>
+              {health?.mode && (
+                <span className="font-mono-tabular rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-[#64748B]">
+                  {health.mode}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
@@ -166,6 +194,13 @@ export const AppShell: React.FC<AppShellProps> = ({ onOpenCommandBar }) => {
                 Sign In
               </button>
             )}
+          </div>
+
+          <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-[#64748B]">
+            <span>By JOJIN JOHN</span>
+            <Link to="/settings?tab=legal" className="hover:text-[#047857] hover:underline">
+              Terms &amp; Policies
+            </Link>
           </div>
         </div>
       </aside>

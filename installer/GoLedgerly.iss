@@ -5,16 +5,18 @@
 [Setup]
 AppId={{8F4B9E2A-4D7C-4A91-9B3E-2D6F8A1C5E01}
 AppName=GoLedgerly
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=JOJIN JOHN
 AppPublisherURL=https://github.com/jojin1709/goledgerly
 DefaultDirName={autopf}\GoLedgerly
+DisableDirPage=no
 DefaultGroupName=GoLedgerly
 DisableProgramGroupPage=yes
+LicenseFile=..\LICENSE
 SetupIconFile=..\assets\goledgerly.ico
 UninstallDisplayIcon={app}\GoLedgerly.exe
 OutputDir=..\dist
-OutputBaseFilename=GoLedgerly-Setup-1.0.0
+OutputBaseFilename=GoLedgerly-Setup-1.1.0
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

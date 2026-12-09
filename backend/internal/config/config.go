@@ -42,6 +42,7 @@ type Config struct {
 	WriteTimeout         time.Duration
 	IdleTimeout          time.Duration
 	ShutdownTimeout      time.Duration
+	OnShutdown           func(reason string) `json:"-"`
 }
 
 // DefaultDataRoot returns the safe persistent data directory under Documents\GoLedgerly.
@@ -62,7 +63,7 @@ func DefaultConfig() Config {
 	}
 	return Config{
 		AppName:              "GoLedgerly",
-		Version:              "1.0.0",
+		Version:              "1.1.0",
 		Mode:                 ModeLocal,
 		Host:                 "127.0.0.1",
 		Port:                 8080,
