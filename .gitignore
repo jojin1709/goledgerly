@@ -1,0 +1,21 @@
+# Compiled outputs & embedded UI copy
+dist/
+backend/internal/server/ui_dist/*
+!backend/internal/server/ui_dist/.gitkeep
+
+# Generated Windows resources & synced tray icon
+backend/cmd/server/*.syso
+backend/cmd/server/goledgerly.ico
+
+# Local SQLite database, backups & logs
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Frontend dependencies & build
+web-ui/node_modules/
+web-ui/dist/
+*.tsbuildinfo
+.env

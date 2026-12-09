@@ -1,0 +1,1 @@
+# Placeholder so go:embed all:ui_dist compiles before build.ps1 populates web-ui/dist
